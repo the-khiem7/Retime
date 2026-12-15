@@ -1,0 +1,21 @@
+import { AboutSlint, VerticalBox } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "Retime";
+    min-width: 420px;
+    min-height: 360px;
+    in property <string> version;
+
+    VerticalBox {
+        alignment: start;
+        Text {
+            text: "Retime";
+            font-size: 24px;
+            font-weight: 700;
+        }
+        Text {
+            text: "Version " + root.version;
+        }
+        AboutSlint {}
+    }
+}
