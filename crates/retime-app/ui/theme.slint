@@ -1,0 +1,175 @@
+import { Palette, Button } from "std-widgets.slint";
+
+// Colours and sizes shared by every screen. The look follows the Fluent style of Slint and the
+// system light or dark setting; the status colours are picked per scheme so text stays readable.
+export global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> secondary: Palette.foreground.with-alpha(0.65);
+    out property <color> card: dark ? #2d2d2d : #ffffff;
+    out property <color> surface: dark ? #1f1f1f : #f5f5f5;
+    out property <color> line: dark ? #ffffff.with-alpha(0.12) : #000000.with-alpha(0.10);
+    out property <color> scrim: #000000.with-alpha(0.5);
+    out property <color> danger: dark ? #ff99a4 : #c42b1c;
+    out property <length> radius: 8px;
+    out property <length> gap: 8px;
+    out property <length> pad: 12px;
+
+    // Status classes: 0 neutral, 1 ready, 2 flagged, 3 muted, 4 success, 5 error, 6 info.
+    pure public function status-fg(kind: int) -> color {
+        if (kind == 1) { return dark ? #62abf5 : #0f6cbd; }
+        if (kind == 2) { return dark ? #f7b551 : #9d5d00; }
+        if (kind == 3) { return dark ? #a0a0a0 : #707070; }
+        if (kind == 4) { return dark ? #6ccb5f : #107c10; }
+        if (kind == 5) { return dark ? #ff99a4 : #c42b1c; }
+        if (kind == 6) { return dark ? #4cc2c4 : #038387; }
+        return dark ? #c8c8c8 : #505050;
+    }
+    pure public function status-bg(kind: int) -> color {
+        return status-fg(kind).with-alpha(dark ? 0.20 : 0.13);
+    }
+}
+
+// Column widths shared by the header and the rows so they stay aligned.
+export global Cols {
+    out property <length> check: 34px;
+    out property <length> pattern: 130px;
+    out property <length> date: 150px;
+    out property <length> delta: 70px;
+    out property <length> precision: 70px;
+    out property <length> status: 104px;
+    out property <length> name-min: 110px;
+}
+
+// A small coloured badge: a dot and a word, so status never depends on colour alone.
+export component StatusChip inherits Rectangle {
+    in property <string> text;
+    in property <int> kind;
+    height: 22px;
+    min-width: label.preferred-width + 26px;
+    border-radius: 11px;
+    background: Theme.status-bg(root.kind);
+    Rectangle {
+        x: 8px;
+        y: (parent.height - self.height) / 2;
+        width: 7px;
+        height: 7px;
+        border-radius: 4px;
+        background: Theme.status-fg(root.kind);
+    }
+    label := Text {
+        x: 20px;
+        width: parent.width - 24px;
+        height: parent.height;
+        text: root.text;
+        color: Theme.status-fg(root.kind);
+        font-size: 12px;
+        font-weight: 600;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+// A number with a caption, used in the counter strip and the result screen.
+export component Counter inherits Rectangle {
+    in property <string> caption;
+    in property <string> value;
+    in property <int> kind: 0;
+    min-width: 92px;
+    height: 52px;
+    border-radius: Theme.radius;
+    background: Theme.card;
+    border-width: 1px;
+    border-color: Theme.line;
+    Rectangle {
+        x: 0;
+        y: 10px;
+        width: 3px;
+        height: parent.height - 20px;
+        background: Theme.status-fg(root.kind);
+        border-radius: 2px;
+    }
+    VerticalLayout {
+        padding-left: 14px;
+        padding-right: 10px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        Text {
+            text: root.value;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        Text {
+            text: root.caption;
+            font-size: 11px;
+            color: Theme.secondary;
+            overflow: elide;
+        }
+    }
+}
+
+// A check box drawn from shapes, so it follows the model without keeping a state of its own.
+export component Tick inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled();
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: !root.enabled ? Theme.line : (root.checked ? Palette.accent-background : Palette.foreground.with-alpha(0.55));
+    background: root.checked ? Palette.accent-background.with-alpha(root.enabled ? 1.0 : 0.35) : transparent;
+    if root.checked: Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 18;
+        viewbox-height: 18;
+        commands: "M 4.5 9.5 L 7.8 12.8 L 13.5 5.5";
+        stroke: Palette.accent-foreground;
+        stroke-width: 2px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+// The dim layer and the centred card every dialog sits on.
+export component Modal inherits Rectangle {
+    in property <length> card-width: 520px;
+    in property <length> card-height: 300px;
+    in property <string> title;
+    background: Theme.scrim;
+    TouchArea { }
+    Rectangle {
+        width: min(root.card-width, root.width - 32px);
+        height: min(root.card-height, root.height - 32px);
+        border-radius: 10px;
+        background: Theme.card;
+        border-width: 1px;
+        border-color: Theme.line;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #000000.with-alpha(0.35);
+        drop-shadow-offset-y: 6px;
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            Text {
+                text: root.title;
+                font-size: 18px;
+                font-weight: 700;
+                overflow: elide;
+            }
+            @children
+        }
+    }
+}
+
+// A button row aligned to the right.
+export component ButtonRow inherits HorizontalLayout {
+    alignment: end;
+    spacing: 8px;
+    @children
+}

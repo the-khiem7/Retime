@@ -1,21 +1,945 @@
-import { AboutSlint, VerticalBox } from "std-widgets.slint";
+import { Button, CheckBox, ComboBox, LineEdit, ListView, ProgressIndicator, ScrollView, AboutSlint, Palette } from "std-widgets.slint";
+import { Theme, Cols, StatusChip, Counter, Tick, Modal, ButtonRow } from "theme.slint";
+
+export struct RowItem {
+    name: string,
+    pattern: string,
+    name-date: string,
+    meta-date: string,
+    delta: string,
+    precision: string,
+    status: string,
+    status-kind: int,
+    selected: bool,
+    selectable: bool,
+    warn: bool,
+    hidden: bool,
+}
+
+export struct CandidateItem {
+    pattern: string,
+    matched: string,
+    result: string,
+    winner: bool,
+}
+
+export struct FieldItem {
+    field: string,
+    old: string,
+    new: string,
+}
+
+export struct OutcomeItem {
+    name: string,
+    status: string,
+    status-kind: int,
+    message: string,
+}
+
+export struct PatternItem {
+    label: string,
+    body: string,
+}
+
+export struct TestItem {
+    name: string,
+    result: string,
+    ok: bool,
+}
+
+export struct Counts {
+    total: string,
+    ok: string,
+    no-match: string,
+    skipped: string,
+    unsupported: string,
+    failed: string,
+    selected: string,
+    no-match-detail: string,
+}
+
+export struct DetailInfo {
+    has-row: bool,
+    name: string,
+    folder: string,
+    reason: string,
+    engine: string,
+    warnings: string,
+    status: string,
+    status-kind: int,
+    candidates: [CandidateItem],
+    fields: [FieldItem],
+}
+
+component HeaderCell inherits Rectangle {
+    in property <string> title;
+    in property <int> order; // 0 none, 1 ascending, 2 descending
+    callback clicked();
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    background: ta.has-hover ? Palette.foreground.with-alpha(0.07) : transparent;
+    border-radius: 4px;
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 4px;
+        spacing: 6px;
+        Text {
+            text: root.title;
+            font-weight: 600;
+            font-size: 13px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.order != 0: Rectangle {
+            width: 10px;
+            Path {
+                y: (parent.height - 6px) / 2;
+                width: 10px;
+                height: 6px;
+                viewbox-width: 10;
+                viewbox-height: 6;
+                commands: root.order == 1 ? "M 0 6 L 5 0 L 10 6 Z" : "M 0 0 L 5 6 L 10 0 Z";
+                fill: Palette.foreground.with-alpha(0.7);
+            }
+        }
+    }
+}
+
+component DataRow inherits Rectangle {
+    in property <RowItem> r;
+    in property <bool> even;
+    in property <bool> current;
+    callback clicked();
+    callback toggled();
+    height: 34px;
+    background: root.current ? Palette.accent-background.with-alpha(Theme.dark ? 0.30 : 0.16) : (root.even ? Palette.foreground.with-alpha(0.035) : transparent);
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 8px;
+        Rectangle {
+            width: Cols.check;
+            Tick {
+                checked: root.r.selected;
+                enabled: root.r.selectable;
+                toggled => { root.toggled(); }
+            }
+        }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            min-width: Cols.name-min;
+            spacing: 6px;
+            Text {
+                text: root.r.name;
+                color: root.r.selectable || root.r.status-kind == 4 || root.r.status-kind == 5 ? Palette.foreground : Theme.secondary;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.r.warn: Text {
+                text: "!";
+                color: Theme.status-fg(2);
+                font-weight: 800;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+            }
+            if root.r.hidden: Text {
+                text: "hidden";
+                color: Theme.secondary;
+                font-size: 11px;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+            }
+        }
+        Text { width: Cols.pattern; text: root.r.pattern; color: Theme.secondary; font-size: 13px; vertical-alignment: center; overflow: elide; }
+        Text { width: Cols.date; text: root.r.name-date; font-family: "Consolas"; font-size: 13px; vertical-alignment: center; overflow: elide; }
+        Text { width: Cols.date; text: root.r.meta-date; font-family: "Consolas"; font-size: 13px; color: root.r.meta-date == "unknown" || root.r.meta-date == "none" ? Theme.secondary : Palette.foreground; vertical-alignment: center; overflow: elide; }
+        Text { width: Cols.delta; text: root.r.delta; font-family: "Consolas"; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+        Text { width: Cols.precision; text: root.r.precision; color: Theme.secondary; font-size: 13px; vertical-alignment: center; overflow: elide; }
+        Rectangle {
+            width: Cols.status;
+            StatusChip {
+                x: 0;
+                y: (parent.height - self.height) / 2;
+                width: parent.width;
+                text: root.r.status;
+                kind: root.r.status-kind;
+            }
+        }
+    }
+}
+
+component Section inherits Text {
+    font-size: 12px;
+    font-weight: 700;
+    color: Theme.secondary;
+}
+
+component DetailPanel inherits Rectangle {
+    in property <DetailInfo> d;
+    background: Theme.card;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.line;
+    clip: true;
+    if !root.d.has-row: Text {
+        text: "Select a row to see why it is selected, every pattern that matched and the fields that will be written.";
+        wrap: word-wrap;
+        color: Theme.secondary;
+        x: 16px;
+        y: 16px;
+        width: parent.width - 32px;
+    }
+    if root.d.has-row: ScrollView {
+        viewport-width: root.width - 2px;
+        VerticalLayout {
+            width: root.width - 2px;
+            padding: 16px;
+            spacing: 6px;
+            alignment: start;
+            Text { text: root.d.name; font-size: 16px; font-weight: 700; wrap: word-wrap; }
+            Text { text: root.d.folder; color: Theme.secondary; font-size: 12px; overflow: elide; }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                StatusChip { text: root.d.status; kind: root.d.status-kind; width: self.min-width; }
+                Text { text: "Writer: " + root.d.engine; color: Theme.secondary; font-size: 12px; vertical-alignment: center; }
+            }
+            Rectangle { height: 4px; }
+            Section { text: "WHY THIS SELECTION"; }
+            Text { text: root.d.reason; wrap: word-wrap; font-size: 13px; }
+            if root.d.warnings != "": Text {
+                text: root.d.warnings;
+                wrap: word-wrap;
+                font-size: 13px;
+                color: Theme.status-fg(2);
+            }
+            Rectangle { height: 4px; }
+            Section { text: "PATTERNS THAT MATCHED"; }
+            if root.d.candidates.length == 0: Text { text: "None."; color: Theme.secondary; font-size: 13px; }
+            for c in root.d.candidates: Rectangle {
+                height: cl.preferred-height + 14px;
+                border-radius: 6px;
+                background: c.winner ? Theme.status-bg(4) : Palette.foreground.with-alpha(0.05);
+                border-width: c.winner ? 1px : 0px;
+                border-color: Theme.status-fg(4).with-alpha(0.5);
+                cl := VerticalLayout {
+                    padding: 7px;
+                    padding-left: 10px;
+                    spacing: 2px;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Text { text: c.pattern; font-weight: 600; font-size: 13px; overflow: elide; }
+                        if c.winner: Text { text: "winner"; color: Theme.status-fg(4); font-size: 11px; font-weight: 700; horizontal-stretch: 0; vertical-alignment: center; }
+                    }
+                    Text { text: "matched \"" + c.matched + "\""; font-family: "Consolas"; font-size: 12px; color: Theme.secondary; wrap: word-wrap; }
+                    Text { text: c.result; font-size: 13px; wrap: word-wrap; }
+                }
+            }
+            Rectangle { height: 4px; }
+            Section { text: "FIELDS WRITTEN"; }
+            if root.d.fields.length == 0: Text { text: "Nothing is written for this row."; color: Theme.secondary; font-size: 13px; wrap: word-wrap; }
+            for f in root.d.fields: VerticalLayout {
+                spacing: 1px;
+                Text { text: f.field; font-size: 13px; font-weight: 600; }
+                Text { text: (f.old == "" ? "(none)" : f.old) + "  ->  " + f.new; font-family: "Consolas"; font-size: 12px; color: Theme.secondary; wrap: word-wrap; }
+            }
+        }
+    }
+}
 
 export component MainWindow inherits Window {
     title: "Retime";
-    min-width: 420px;
-    min-height: 360px;
-    in property <string> version;
+    icon: @image-url("../assets/icon.png");
+    preferred-width: 1380px;
+    preferred-height: 720px;
+    min-width: 1300px;
+    min-height: 600px;
+    background: Palette.background;
 
-    VerticalBox {
-        alignment: start;
+    // Which screen and which dialog are showing.
+    in-out property <string> page: "table";
+    in-out property <string> dialog: "";
+
+    // Folder and scan options.
+    in-out property <string> folder-text;
+    in property <string> folder-error;
+    in-out property <bool> recursive: true;
+    in-out property <bool> kind-image: true;
+    in-out property <bool> kind-video: true;
+    in-out property <bool> kind-audio: true;
+    in-out property <string> extensions;
+    in-out property <bool> set-file-times: true;
+    in-out property <bool> backup-original: false;
+    in property <[string]> zone-names;
+    in-out property <int> zone-index: 0;
+    in property <string> zone-info;
+    in property <bool> has-plan: false;
+    in property <bool> busy: false;
+
+    // Counters, table and detail.
+    in property <Counts> counts;
+    in property <[RowItem]> rows;
+    in property <string> shown-text;
+    in-out property <int> current-row: -1;
+    in property <int> sort-col: -1;
+    in property <bool> sort-asc: true;
+    in property <[string]> status-filter-labels;
+    in property <DetailInfo> detail;
+    in property <int> apply-count: 0;
+    in property <bool> drop-hover: false;
+    in-out property <length> list-y <=> lv.content-y;
+    in-out property <length> list-h <=> lv.height;
+
+    // Job progress overlay.
+    in property <string> job-title;
+    in property <string> job-current;
+    in property <string> job-text;
+    in property <float> job-progress;
+    in property <bool> job-indeterminate: false;
+
+    // Generic confirm and message dialogs.
+    in property <string> confirm-title;
+    in property <[string]> confirm-lines;
+    in property <string> confirm-ok;
+    in property <string> confirm-cancel: "Cancel";
+    in property <string> message-title;
+    in property <string> message-body;
+    in property <string> message-button: "OK";
+
+    // Result screen.
+    in property <string> result-title;
+    in property <string> result-subtitle;
+    in property <string> result-hint;
+    in property <bool> result-dry-run: false;
+    in property <Counts> result-counts;
+    in property <[OutcomeItem]> outcomes;
+    in-out property <bool> failures-only: false;
+    in property <bool> can-undo: false;
+    in property <string> undo-text;
+
+    // About and settings.
+    in property <string> version;
+    in property <string> exiftool-text;
+    in-out property <bool> verbose-log: false;
+    in-out property <bool> include-hidden: true;
+    in property <string> data-dir;
+
+    // Custom pattern editor.
+    in property <[PatternItem]> custom-patterns;
+    in-out property <string> pattern-label;
+    in-out property <string> pattern-body;
+    in-out property <string> pattern-sample;
+    in property <[TestItem]> test-results;
+    in property <string> pattern-error;
+    in property <string> test-caption;
+
+    callback choose-folder();
+    callback open-path(string);
+    callback rescan();
+    callback options-changed();
+    callback zone-changed(int);
+    callback sort-by(int, bool);
+    callback row-clicked(int);
+    callback row-toggled(int);
+    callback move-current(int);
+    callback toggle-current();
+    callback unselect-current();
+    callback filter-changed(string, bool, int);
+    callback select-all();
+    callback select-none();
+    callback invert-selection();
+    callback select-flagged();
+    callback request-apply();
+    callback request-dry-run();
+    callback cancel-job();
+    callback confirm-accepted();
+    callback confirm-dismissed();
+    callback message-closed();
+    callback export-csv();
+    callback undo-last();
+    callback close-result();
+    callback failures-only-changed(bool);
+    callback open-logs();
+    callback settings-changed();
+    callback pattern-edited();
+    callback add-pattern();
+    callback remove-pattern(int);
+    callback open-patterns();
+
+    function order-of(col: int) -> int {
+        root.sort-col != col ? 0 : (root.sort-asc ? 1 : 2)
+    }
+
+    function escape() {
+        if (root.busy) {
+            root.cancel-job();
+        } else if (root.dialog == "confirm") {
+            root.confirm-dismissed();
+        } else if (root.dialog == "message") {
+            root.message-closed();
+        } else if (root.dialog != "") {
+            root.dialog = "";
+        } else if (root.page == "result") {
+            root.close-result();
+        }
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.escape();
+                return accept;
+            }
+            if (root.dialog != "" || root.busy || root.page != "table") {
+                return reject;
+            }
+            if (event.modifiers.control && (event.text == "o" || event.text == "O")) {
+                root.choose-folder();
+                return accept;
+            }
+            if (event.text == Key.F5) {
+                root.rescan();
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "a" || event.text == "A")) {
+                root.select-all();
+                return accept;
+            }
+            if (event.text == Key.Delete) {
+                root.unselect-current();
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                root.move-current(1);
+                return accept;
+            }
+            if (event.text == Key.UpArrow) {
+                root.move-current(-1);
+                return accept;
+            }
+            if (event.text == " ") {
+                root.toggle-current();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            padding: Theme.pad;
+            spacing: Theme.gap;
+
+            // Folder row.
+            HorizontalLayout {
+                spacing: Theme.gap;
+                Button {
+                    text: "Open folder...";
+                    primary: true;
+                    enabled: !root.busy;
+                    clicked => { root.choose-folder(); }
+                }
+                path-edit := LineEdit {
+                    horizontal-stretch: 1;
+                    placeholder-text: "Folder path, or drop a folder on this window";
+                    text <=> root.folder-text;
+                    enabled: !root.busy;
+                    accepted(t) => { root.open-path(t); }
+                }
+                Button {
+                    text: "Rescan";
+                    enabled: !root.busy && root.folder-text != "";
+                    clicked => { root.rescan(); }
+                }
+                Button { text: "Custom patterns..."; enabled: !root.busy; clicked => { root.open-patterns(); } }
+                Button { text: "Undo last run"; enabled: root.can-undo && !root.busy; clicked => { root.undo-last(); } }
+                Button { text: "Settings"; clicked => { root.dialog = "settings"; } }
+                Button { text: "About"; clicked => { root.dialog = "about"; } }
+            }
+            if root.folder-error != "": Text {
+                text: root.folder-error;
+                color: Theme.danger;
+                font-size: 13px;
+            }
+
+            // Options card.
+            Rectangle {
+                background: Theme.card;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: Theme.line;
+                VerticalLayout {
+                    padding: 10px;
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 16px;
+                        alignment: start;
+                        CheckBox {
+                            text: "Include sub-folders";
+                            checked <=> root.recursive;
+                            toggled => { root.options-changed(); }
+                        }
+                        Text { text: "Types"; color: Theme.secondary; vertical-alignment: center; }
+                        CheckBox { text: "Images"; checked <=> root.kind-image; toggled => { root.options-changed(); } }
+                        CheckBox { text: "Video"; checked <=> root.kind-video; toggled => { root.options-changed(); } }
+                        CheckBox { text: "Audio"; checked <=> root.kind-audio; toggled => { root.options-changed(); } }
+                        Text { text: "Extra extensions"; color: Theme.secondary; vertical-alignment: center; }
+                        LineEdit {
+                            width: 170px;
+                            placeholder-text: "jpg, mp4, m4a";
+                            text <=> root.extensions;
+                            accepted(t) => { root.options-changed(); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 16px;
+                        alignment: start;
+                        Text { text: "Time zone"; color: Theme.secondary; vertical-alignment: center; }
+                        ComboBox {
+                            width: 270px;
+                            model: root.zone-names;
+                            current-index <=> root.zone-index;
+                            selected(v) => { root.zone-changed(self.current-index); }
+                        }
+                        Text { text: root.zone-info; color: Theme.secondary; vertical-alignment: center; }
+                        CheckBox {
+                            text: "Set file times";
+                            checked <=> root.set-file-times;
+                            toggled => { root.options-changed(); }
+                        }
+                        CheckBox {
+                            text: "Keep an _original copy";
+                            checked <=> root.backup-original;
+                            toggled => { root.options-changed(); }
+                        }
+                    }
+                }
+            }
+
+            // Counter strip (PRV-4).
+            HorizontalLayout {
+                spacing: Theme.gap;
+                Counter { caption: "Total"; value: root.counts.total; kind: 0; }
+                Counter { caption: "OK"; value: root.counts.ok; kind: 4; }
+                Counter { caption: "No match"; value: root.counts.no-match; kind: 3; }
+                Counter { caption: "Skipped"; value: root.counts.skipped; kind: 0; }
+                Counter { caption: "Unsupported"; value: root.counts.unsupported; kind: 3; }
+                Counter { caption: "Failed"; value: root.counts.failed; kind: 5; }
+                Counter { caption: "Selected"; value: root.counts.selected; kind: 1; }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.counts.no-match-detail;
+                    color: Theme.secondary;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                }
+            }
+
+            // Filter row.
+            HorizontalLayout {
+                spacing: Theme.gap;
+                filter-edit := LineEdit {
+                    horizontal-stretch: 1;
+                    placeholder-text: "Filter by file or folder name";
+                    edited(t) => { root.filter-changed(t, mismatched.checked, status-box.current-index); }
+                }
+                mismatched := CheckBox {
+                    text: "Mismatched only";
+                    toggled => { root.filter-changed(filter-edit.text, self.checked, status-box.current-index); }
+                }
+                status-box := ComboBox {
+                    width: 160px;
+                    model: root.status-filter-labels;
+                    current-index: 0;
+                    selected(v) => { root.filter-changed(filter-edit.text, mismatched.checked, self.current-index); }
+                }
+                Button { text: "Select all"; enabled: root.has-plan; clicked => { root.select-all(); } }
+                Button { text: "Select none"; enabled: root.has-plan; clicked => { root.select-none(); } }
+                Button { text: "Invert"; enabled: root.has-plan; clicked => { root.invert-selection(); } }
+                Button { text: "Select flagged"; enabled: root.has-plan; clicked => { root.select-flagged(); } }
+            }
+
+            // Table and detail.
+            HorizontalLayout {
+                spacing: Theme.gap;
+                vertical-stretch: 1;
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: Theme.card;
+                    border-radius: Theme.radius;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    clip: true;
+                    VerticalLayout {
+                        Rectangle {
+                            height: 36px;
+                            background: Palette.foreground.with-alpha(0.05);
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                padding-right: 8px;
+                                spacing: 8px;
+                                Rectangle { width: Cols.check; }
+                                HeaderCell { horizontal-stretch: 1; min-width: Cols.name-min; title: "File name"; order: root.order-of(1); clicked => { root.sort-by(1, root.order-of(1) != 1); } }
+                                HeaderCell { width: Cols.pattern; title: "Pattern"; order: root.order-of(2); clicked => { root.sort-by(2, root.order-of(2) != 1); } }
+                                HeaderCell { width: Cols.date; title: "Name date"; order: root.order-of(3); clicked => { root.sort-by(3, root.order-of(3) != 1); } }
+                                HeaderCell { width: Cols.date; title: "Metadata date"; order: root.order-of(4); clicked => { root.sort-by(4, root.order-of(4) != 1); } }
+                                HeaderCell { width: Cols.delta; title: "Delta"; order: root.order-of(5); clicked => { root.sort-by(5, root.order-of(5) != 1); } }
+                                HeaderCell { width: Cols.precision; title: "Precision"; order: root.order-of(6); clicked => { root.sort-by(6, root.order-of(6) != 1); } }
+                                HeaderCell { width: Cols.status; title: "Status"; order: root.order-of(7); clicked => { root.sort-by(7, root.order-of(7) != 1); } }
+                            }
+                        }
+                        Rectangle { height: 1px; background: Theme.line; }
+                        Rectangle {
+                            vertical-stretch: 1;
+                            lv := ListView {
+                                for r[i] in root.rows: DataRow {
+                                    r: r;
+                                    even: mod(i, 2) == 1;
+                                    current: i == root.current-row;
+                                    clicked => { root.row-clicked(i); }
+                                    toggled => { root.row-toggled(i); }
+                                }
+                            }
+                            if root.rows.length == 0: Text {
+                                text: root.has-plan ? "No file matches the filters." : "Open a folder to see its files. Retime reads the date in each file name and compares it with the date stored in the file.";
+                                color: Theme.secondary;
+                                wrap: word-wrap;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                width: min(parent.width - 60px, 520px);
+                                x: (parent.width - self.width) / 2;
+                                height: parent.height;
+                            }
+                        }
+                    }
+                }
+                DetailPanel {
+                    width: 340px;
+                    d: root.detail;
+                }
+            }
+
+            // Action bar.
+            HorizontalLayout {
+                spacing: Theme.gap;
+                Text {
+                    text: root.shown-text;
+                    color: Theme.secondary;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                Button {
+                    text: "Dry run";
+                    enabled: root.has-plan && root.apply-count > 0 && !root.busy;
+                    clicked => { root.request-dry-run(); }
+                }
+                Button {
+                    text: root.apply-count == 1 ? "Apply 1 file" : "Apply " + root.apply-count + " files";
+                    primary: true;
+                    enabled: root.has-plan && root.apply-count > 0 && !root.busy;
+                    clicked => { root.request-apply(); }
+                }
+            }
+        }
+    }
+
+    // Result screen.
+    if root.page == "result": Rectangle {
+        background: Palette.background;
+        TouchArea { }
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                Text { text: root.result-title; font-size: 26px; font-weight: 700; vertical-alignment: center; }
+                if root.result-dry-run: StatusChip { text: "Dry run, nothing written"; kind: 6; y: (parent.height - self.height) / 2; width: self.min-width; horizontal-stretch: 0; }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Text { text: root.result-subtitle; color: Theme.secondary; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: Theme.gap;
+                Counter { caption: root.result-dry-run ? "Would write" : "Written"; value: root.result-counts.ok; kind: 4; }
+                Counter { caption: "Failed"; value: root.result-counts.failed; kind: 5; }
+                Counter { caption: "Skipped"; value: root.result-counts.skipped; kind: 0; }
+                Counter { caption: "Unsupported"; value: root.result-counts.unsupported; kind: 3; }
+                Counter { caption: "No match"; value: root.result-counts.no-match; kind: 3; }
+                Counter { caption: "Total"; value: root.result-counts.total; kind: 0; }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            if root.result-hint != "": Text { text: root.result-hint; color: Theme.status-fg(2); wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 12px;
+                Text { text: "Per-file outcomes"; font-weight: 700; vertical-alignment: center; }
+                CheckBox {
+                    text: "Show failures only";
+                    checked <=> root.failures-only;
+                    toggled => { root.failures-only-changed(self.checked); }
+                }
+            }
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.card;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: Theme.line;
+                clip: true;
+                ListView {
+                    for o[i] in root.outcomes: Rectangle {
+                        height: 34px;
+                        background: mod(i, 2) == 1 ? Palette.foreground.with-alpha(0.035) : transparent;
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 10px;
+                            Text { text: o.name; horizontal-stretch: 1; min-width: 160px; vertical-alignment: center; overflow: elide; }
+                            Rectangle {
+                                width: Cols.status;
+                                StatusChip { y: (parent.height - self.height) / 2; width: parent.width; text: o.status; kind: o.status-kind; }
+                            }
+                            Text { text: o.message; horizontal-stretch: 1.4; min-width: 200px; color: o.status-kind == 5 ? Theme.danger : Theme.secondary; vertical-alignment: center; overflow: elide; font-size: 13px; }
+                        }
+                    }
+                }
+                if root.outcomes.length == 0: Text {
+                    text: root.failures-only ? "No file failed." : "No file outcomes.";
+                    color: Theme.secondary;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            HorizontalLayout {
+                spacing: Theme.gap;
+                alignment: end;
+                Text { text: root.undo-text; color: Theme.secondary; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                Button { text: "Export CSV..."; clicked => { root.export-csv(); } }
+                Button { text: "Undo this run"; enabled: root.can-undo && !root.busy; clicked => { root.undo-last(); } }
+                Button { text: "Back to the table"; primary: true; clicked => { root.close-result(); } }
+            }
+        }
+    }
+
+    // Confirmation summary: the default button is Cancel.
+    if root.dialog == "confirm": Modal {
+        title: root.confirm-title;
+        card-width: 540px;
+        card-height: 120px + root.confirm-lines.length * 24px + 56px;
+        FocusScope {
+            init => { self.focus(); }
+            key-pressed(event) => {
+                if (event.text == Key.Return) {
+                    root.confirm-dismissed();
+                    return accept;
+                }
+                reject
+            }
+            VerticalLayout {
+                spacing: 4px;
+                for l in root.confirm-lines: Text { text: l; wrap: word-wrap; }
+                Rectangle { vertical-stretch: 1; }
+                ButtonRow {
+                    Button { text: root.confirm-cancel; primary: true; clicked => { root.confirm-dismissed(); } }
+                    Button { text: root.confirm-ok; clicked => { root.confirm-accepted(); } }
+                }
+            }
+        }
+    }
+
+    // Plain message.
+    if root.dialog == "message": Modal {
+        title: root.message-title;
+        card-width: 560px;
+        card-height: 230px;
+        VerticalLayout {
+            spacing: 10px;
+            Text { text: root.message-body; wrap: word-wrap; vertical-stretch: 1; }
+            ButtonRow { Button { text: root.message-button; primary: true; clicked => { root.message-closed(); } } }
+        }
+    }
+
+    // Progress.
+    if root.busy: Modal {
+        title: root.job-title;
+        card-width: 560px;
+        card-height: 236px;
+        VerticalLayout {
+            spacing: 10px;
+            Text { text: root.job-current == "" ? " " : root.job-current; color: Theme.secondary; overflow: elide; }
+            ProgressIndicator { progress: root.job-progress; indeterminate: root.job-indeterminate; }
+            Text { text: root.job-text; font-size: 13px; }
+            Rectangle { vertical-stretch: 1; }
+            ButtonRow { Button { text: "Cancel"; clicked => { root.cancel-job(); } } }
+        }
+    }
+
+    // About, licences and the shortcut list (the Slint attribution is required by its licence).
+    if root.dialog == "about": Modal {
+        title: "About Retime";
+        card-width: 640px;
+        card-height: 620px;
+        VerticalLayout {
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    alignment: start;
+                    Text { text: "Retime " + root.version; font-size: 15px; font-weight: 600; }
+                    Text { text: "Writes the date found in a photo, video or audio file name into the file's own metadata."; wrap: word-wrap; color: Theme.secondary; font-size: 13px; }
+                }
+                Rectangle { width: 180px; height: 96px; AboutSlint { } }
+            }
+            Rectangle { height: 1px; background: Theme.line; }
+            ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Section { text: "LICENCES"; }
+                    Text { text: "Retime is released under the MIT licence."; wrap: word-wrap; font-size: 13px; }
+                    Text { text: "The window is built with Slint, used under the Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0. Slint is a trademark of SixtyFPS GmbH."; wrap: word-wrap; font-size: 13px; }
+                    Text { text: root.exiftool-text; wrap: word-wrap; font-size: 13px; }
+                    Text { text: "The other Rust libraries and their licences are listed in THIRD_PARTY_NOTICES.md next to the program."; wrap: word-wrap; font-size: 13px; }
+                    Rectangle { height: 4px; }
+                    Section { text: "KEYBOARD SHORTCUTS"; }
+                    Text { text: "Ctrl+O  open a folder\nCtrl+A  select all shown rows\nDelete  unselect the current row\nSpace  tick or untick the current row\nUp / Down  move the current row\nF5  rescan the folder\nEsc  cancel a running job, or close a dialog"; font-family: "Consolas"; font-size: 12px; }
+                    Rectangle { height: 4px; }
+                    Section { text: "PRIVACY"; }
+                    Text { text: "Retime changes only the files you select and makes no network connection."; wrap: word-wrap; font-size: 13px; }
+                }
+            }
+            ButtonRow { Button { text: "Close"; primary: true; clicked => { root.dialog = ""; } } }
+        }
+    }
+
+    // Settings.
+    if root.dialog == "settings": Modal {
+        title: "Settings";
+        card-width: 560px;
+        card-height: 330px;
+        VerticalLayout {
+            spacing: 8px;
+            CheckBox {
+                text: "Include hidden and system files in the scan";
+                checked <=> root.include-hidden;
+                toggled => { root.settings-changed(); }
+            }
+            CheckBox {
+                text: "Verbose log: write every pattern tried for every file";
+                checked <=> root.verbose-log;
+                toggled => { root.settings-changed(); }
+            }
+            Text { text: "The scan option takes effect at the next scan. Settings are saved when you change them."; color: Theme.secondary; font-size: 12px; wrap: word-wrap; }
+            Rectangle { height: 4px; }
+            Section { text: "DATA FOLDER"; }
+            Text { text: root.data-dir; font-family: "Consolas"; font-size: 12px; wrap: word-wrap; }
+            Rectangle { vertical-stretch: 1; }
+            ButtonRow {
+                Button { text: "Open logs folder"; clicked => { root.open-logs(); } }
+                Button { text: "Close"; primary: true; clicked => { root.dialog = ""; } }
+            }
+        }
+    }
+
+    // Custom pattern editor with the live test (DET-9).
+    if root.dialog == "patterns": Modal {
+        title: "Custom patterns";
+        card-width: 820px;
+        card-height: 640px;
+        VerticalLayout {
+            spacing: 8px;
+            Text {
+                text: "A custom pattern is a regular expression with the named groups year, mon, day, hour, minute and second (or one group epoch, or year, mon and day for a date only). Short names y, M, d, h, m and s work too. Custom patterns win ties against the built-in ones; digits are ASCII only.";
+                wrap: word-wrap;
+                font-size: 13px;
+                color: Theme.secondary;
+            }
+            Section { text: "SAVED PATTERNS"; }
+            Rectangle {
+                height: 84px;
+                background: Palette.foreground.with-alpha(0.04);
+                border-radius: 6px;
+                clip: true;
+                ListView {
+                    for p[i] in root.custom-patterns: Rectangle {
+                        height: 32px;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 6px;
+                            spacing: 10px;
+                            Text { text: p.label; font-weight: 600; width: 160px; vertical-alignment: center; overflow: elide; }
+                            Text { text: p.body; font-family: "Consolas"; font-size: 12px; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+                            Button { text: "Remove"; clicked => { root.remove-pattern(i); } }
+                        }
+                    }
+                }
+                if root.custom-patterns.length == 0: Text {
+                    text: "No custom pattern yet.";
+                    color: Theme.secondary;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            Section { text: "NEW PATTERN"; }
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: "Name"; width: 60px; vertical-alignment: center; }
+                LineEdit { width: 220px; placeholder-text: "WIN screenshots"; text <=> root.pattern-label; edited(t) => { root.pattern-edited(); } }
+                Text { text: "Regex"; width: 50px; vertical-alignment: center; horizontal-alignment: right; }
+                LineEdit { horizontal-stretch: 1; placeholder-text: "WIN_(?P<year>[0-9]{4})(?P<mon>[0-9]{2})(?P<day>[0-9]{2})_(?P<hour>[0-9]{2})_(?P<minute>[0-9]{2})_(?P<second>[0-9]{2})"; text <=> root.pattern-body; edited(t) => { root.pattern-edited(); } }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: "Sample"; width: 60px; vertical-alignment: center; }
+                LineEdit { horizontal-stretch: 1; placeholder-text: "Another file name to test, for example WIN_20250105_22_07_23_Pro.jpg"; text <=> root.pattern-sample; edited(t) => { root.pattern-edited(); } }
+            }
+            if root.pattern-error != "": Text { text: root.pattern-error; color: Theme.danger; font-size: 13px; wrap: word-wrap; }
+            Section { text: root.test-caption; }
+            Rectangle {
+                vertical-stretch: 1;
+                background: Palette.foreground.with-alpha(0.04);
+                border-radius: 6px;
+                clip: true;
+                ListView {
+                    for t[i] in root.test-results: Rectangle {
+                        height: 30px;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 10px;
+                            Text { text: t.name; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; font-size: 13px; }
+                            Text { text: t.result; width: 300px; color: t.ok ? Theme.status-fg(4) : Theme.secondary; font-family: "Consolas"; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                        }
+                    }
+                }
+            }
+            ButtonRow {
+                Button { text: "Add pattern"; primary: true; enabled: root.pattern-label != "" && root.pattern-body != "" && root.pattern-error == ""; clicked => { root.add-pattern(); } }
+                Button { text: "Close"; clicked => { root.dialog = ""; } }
+            }
+        }
+    }
+
+    // Highlight while an operating-system drag hovers over the window.
+    if root.drop-hover: Rectangle {
+        background: Palette.accent-background.with-alpha(0.14);
+        border-width: 3px;
+        border-color: Palette.accent-background;
         Text {
-            text: "Retime";
+            text: "Drop a folder to scan it";
             font-size: 24px;
             font-weight: 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
         }
-        Text {
-            text: "Version " + root.version;
-        }
-        AboutSlint {}
     }
 }
