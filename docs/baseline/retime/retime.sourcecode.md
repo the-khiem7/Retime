@@ -3,20 +3,20 @@ baseline_schema: "3.1.0"
 pack: "retime"
 document: "sourcecode"
 status: "draft"
-updated: "2026-12-15"
-code_ref: "55b2ce5"
+updated: "2026-12-16"
+code_ref: "f9b7b19"
 ---
 
 # Retime - architecture
 
-Implemented for Phase 0 to Phase 3 (workspace, detection, scan, read, plan, writers, journal, undo, report) and Phase 5 (command line); planned for the rest. Choices were measured by the three spikes (`docs/spikes/`); the spike prototypes under `spikes/` stay as reference and are not workspace members (`exclude = ["spikes"]`).
+Implemented for Phase 0 to Phase 3 (workspace, detection, scan, read, plan, writers, journal, undo, report) , Phase 4 (window) and Phase 5 (command line); planned for the rest. Choices were measured by the three spikes (`docs/spikes/`); the spike prototypes under `spikes/` stay as reference and are not workspace members (`exclude = ["spikes"]`).
 
 ## Workspace
 
 A Cargo workspace (resolver 2, edition 2021, toolchain 1.100.1 from `rust-toolchain.toml`) with four crates under `crates/`:
 
 - `retime-core`: library, no UI, no console output. All behavior lives here.
-- `retime-app`: Slint GUI executable `retime.exe`. Phase 0 shell: a window with the version and `AboutSlint` (`ui/app.slint`, `src/main.rs`, `build.rs` with style Fluent). Generated Slint code is wrapped in a module that is exempt from the project lints.
+- `retime-app`: Slint GUI executable `retime.exe` (`retime.exe [folder]` scans the folder at start); see the GUI section. `build.rs` compiles `ui/app.slint` with style Fluent. Generated Slint code is wrapped in a module that is exempt from the project lints.
 - `retime-cli`: headless executable `retime-cli.exe` (the name `retime.exe` belongs to the window, PKG-1), built with `clap` derive. Calls the same core functions as the window; modules below, usage and JSON schema in `retime.useguide.md`.
 - `retime-fixtures`: dev crate and `gen-fixtures` binary. Builds tiny synthetic media in pure Rust (no external tool); core tests use it as a dev-dependency.
 
@@ -47,7 +47,7 @@ Public API as built. Errors are `retime_core::Error` (`thiserror`): `NotAFolder`
 - `journal` (RTM-D41): `journal_dir()`, `Journal` (`create`, `open_append`, `begin`, `end`, `end_with_retries`), `JournalEntry { seq, path, engine, ops, temp, backup, times_old, times_new }` (`fields()` gives the `(field, old, new)` list of WRT-9), `Op` (Exif, Quicktime, Audio), `TagChange`, `RunHeader`, `EntryStatus` (Pending, Done, Failed, RolledBack, Undone), `read_log() -> RunLog`, `LoggedEntry { entry, status, message, retries }`, `list_runs() -> Vec<RunSummary>`, `UndoOptions { journal_dir, exiftool }`, `undo_with`, `undo`, `recover_with`, `recover`, `UndoReport { restored, skipped, failed, stale_temps }`, `remove_stale_temps()`.
 - `job` (also): `Progress` carries `bytes_done`, `bytes_total`, `elapsed` and `eta()` for apply; `ApplyJob::start(plan, opts)` runs apply on a thread named `retime-apply`, `cancel()`, `poll() -> Batch { progress, files, finished }` (the newest progress value and every finished file since the last call, for a 50 ms timer), `wait() -> ApplyReport`.
 - `report`: `Report::from_plan`, `Report::from_run` (every plan row; `WouldWrite` for a dry run; unselected rows `Skipped`), `ReportRow` (the ten columns of RPT-2 plus `retries`), `Counters`, `updated_line()` (`Updated X of Y`), `parse_hint()`, `failures()`, `to_csv()` (UTF-8 BOM, CRLF, quoted cells), `write_csv()`, `CSV_HEADER`.
-- Private: `fsutil` (temporary names, `copy_for_edit`, `replace` keeping a read-only original read-only) and `winfs` (`ReplaceFileW`, `GetDiskFreeSpaceExW` on extended-length paths).
+- Private: `fsutil` (temporary names, `copy_for_edit`, `replace` and `replace_counted` keeping a read-only original read-only, `retry_busy` with `TRANSIENT_OS_ERRORS` 32, 33, 1175, `BUSY_ATTEMPTS` 10 and `busy_delay` 25, 50, 100, 200, then 300 ms, RTM-D45; `FileOutcome::replace_retries` and the journal end record keep the count) and `winfs` (`ReplaceFileW`, `GetDiskFreeSpaceExW` on extended-length paths).
 
 ## Modules of retime-cli
 
@@ -63,7 +63,7 @@ Binary only (`anyhow`, no library target). Exit codes are `common::Code`; a run-
 - `progress`: `Line`, one updating stderr line (`\r`, at most every 100 ms, cut to 78 characters), enabled only when stderr is a terminal and not `--quiet`; `render()` is the text of a `Progress` value.
 - `console`: the only module with `unsafe` (`windows-sys` feature `Win32_System_Console`): `install_ctrl_c()` (Ctrl+C and Ctrl+Break set the shared cancel flag and are swallowed) and `enable_ansi()` (colour only on a terminal, without `NO_COLOR`, and not with `--json`).
 
-Planned modules, not yet present: `settings`, `logging` (Phase 4 and Phase 5).
+Also added for the window: `time::zone_names()` (sorted IANA names of the bundled database) and one `Progress` value per file from `journal::undo_with`. `settings` and `logging` live in the window crate (GUI section), not in the core.
 ## Data flow
 
 ```mermaid
@@ -108,27 +108,36 @@ Pinned exactly in the root `Cargo.toml` (`[workspace.dependencies]`; versions me
 | `serde` | `=1.0.230` | journal lines (`derive`) |
 | `windows-sys` | `=0.101.0` | `ReplaceFileW`, `GetDiskFreeSpaceExW` (features `Win32_Foundation`, `Win32_Storage_FileSystem`; the command line adds `Win32_System_Console`) |
 
-Pinned with `cargo search` on 2026-12-15 and added to the manifest in the phase that first uses them: `rfd` `=0.18.0` (Phase 4 folder dialog), `tracing-subscriber` `=0.3.24` (log file of JOB-5, added with the binaries). `chrono` and `little_exif` are not used by Retime code (RTM-D20, RTM-D25). `filetime` only if `std::fs::FileTimes` proves insufficient.
+In the manifest since Phase 4: `rfd` `=0.18.0` (folder and save dialogs), `tracing-subscriber` `=0.3.24` (log file of JOB-5; features `fmt`, `std`, `registry`, `ansi`), `png` `=0.18.1` (the window's own screenshot hook; already in the tree through Slint). `chrono` and `little_exif` are not used by Retime code (RTM-D20, RTM-D25). `filetime` only if `std::fs::FileTimes` proves insufficient.
 
 Release profile: `opt-level=3`, `lto="thin"`, `codegen-units=1`, `panic="abort"`, `strip=true`, `#![windows_subsystem = "windows"]` for the GUI (no console; nothing prints with `println!`).
 
 ## Tests
 
 - `crates/retime-core/src/*`: unit tests for `kinds`, `patterns`, `time`, `read` text parsing.
-- `crates/retime-core/tests/detect_cases.rs`: the 121 detection cases and the detection rules; `scan.rs`, `read.rs`, `plan.rs`: scan, read chains and plan rules on generated files (they need `vendor/exiftool/exiftool.exe`); `matrix.rs`: write, read back, undo, read back for each of the 26 extensions; `apply.rs`: interrupted runs, cancel, the background job, file times on and off, failed, locked, missing and read-only files, dry run, backup, undo safety, names and long paths, zones, `Keys` shapes, report and CSV, the HEIF retry; `common/mod.rs`: fixtures per extension and helpers.
+- `crates/retime-core/tests/detect_cases.rs`: the 121 detection cases and the detection rules; `scan.rs`, `read.rs`, `plan.rs`: scan, read chains and plan rules on generated files (they need `vendor/exiftool/exiftool.exe`); `matrix.rs`: write, read back, undo, read back for each of the 26 extensions; `apply.rs`: interrupted runs, cancel, the background job, file times on and off, failed, locked, missing and read-only files, dry run, backup, undo safety, names and long paths, zones, `Keys` shapes, report and CSV, the HEIF retry, a file held open by another program for 1.2 s (written after retries) and for 4 s (failed, byte-identical); `common/mod.rs`: fixtures per extension and helpers.
 - `tests/fixtures/real/`: `photo.heic` and `photo.avif` from real encoders, rebuilt by `scripts/make-real-fixtures.ps1` (RTM-D43).
 - `crates/retime-fixtures/tests/fixtures.rs`: generator checks (size limit, determinism, checksums).
 - `crates/retime-cli/tests/cli.rs` (26 tests): the command line on generated fixtures against the core (`plan_json_gives_the_rows_the_core_gives`, `apply_yes_writes_what_the_core_reads_back_and_undo_restores`), the prompt and refusal, exit codes 1 to 4, recovery, Ctrl+Break, `--select`, `--types`, custom patterns, CSV, `patterns`, `test-name` and the exact JSON key sets. Unit tests (10) sit in `common`, `console`, `progress`, `prompt` and `apply_cmd`.
 
 ## Threading
 
-The GUI thread owns Slint. Scan, read and apply run on worker threads and send events through a channel; the worker keeps an atomic counter and a batch of finished row indices and the GUI receives them through `slint::invoke_from_event_loop` coalesced to at most one call every 50 ms (never per row). Cancel is an `AtomicBool` checked per file (`job::JobControl`, already used by scan and read). One ExifTool process serves a whole apply run. Planned for Phase 4.
+The GUI thread owns Slint. Scan, read and apply run on worker threads and send events through a channel; the worker keeps an atomic counter and a batch of finished row indices and the GUI receives them through `slint::invoke_from_event_loop` coalesced to at most one call every 50 ms (never per row). Cancel is an `AtomicBool` checked per file (`job::JobControl`, already used by scan and read). One ExifTool process serves a whole apply run. As built in the window: a 50 ms Slint `Timer` polls the worker (`job::ApplyJob::poll` for apply; `jobs::Bg` for scan, undo, recovery and the ExifTool check keeps only the newest `Progress` and a result channel), so the worker never calls into Slint; finished files call `row_changed` for their visible row.
 
 ## GUI
 
-Planned for Phase 4.
+Built in Phase 4 in `crates/retime-app`.
 
+- `main.rs`: `#![windows_subsystem = "windows"]`; reads the folder argument, the settings and the log, installs the test backend when `RETIME_AUTOTEST` is set, starts `app::App`.
+- `app.rs`: `App` owns the window, the settings, `TableData`, the running job and the 50 ms timer. Start-up: `exiftool::locate` and `check_version` on a worker (a missing `exiftool/` next to the exe, or `vendor/exiftool/` above it in development, gives a blocking message whose only button quits); then `journal::list_runs` counts pending entries and, when there are any, asks before `journal::recover_with` (default Later), and offers to delete stale temporary files (`remove_stale_temps`). Scan runs `pipeline::plan_folder` on a worker with scan, read and plan progress and cancel (JOB-3). Apply asks for a confirmation summary (files per engine, zone, file times, `_original`, `space_warnings`, journal) whose default and Enter button is Cancel, runs `job::ApplyJob`, shows current file, files, bytes, elapsed and `eta()` with Cancel, then the result screen (`Report::from_run`, `updated_line`, `parse_hint`, per-file outcomes with a failures-only switch, CSV through `write_csv` and a parented save dialog, Undo this run through `journal::undo_with`). Dry run uses the same path with `dry_run`. The detail panel runs a one-row dry run to list the fields of WRT-9. Closing the window during a job cancels it first.
+- `table.rs`: `TableData` (the plan, precomputed sort keys, `view: Vec<u32>`, inverse `pos`), `Column` (name, pattern, name date, metadata date, delta, precision, status), text filter on name and folder, mismatched only, `STATUS_FILTER_LABELS`, `select_shown`, `clear_shown`, `invert_shown`, `select_flagged`, `toggle`, `row_text`, `detail` (every candidate, the winner, `selection_reason` of the SEL rules), `format_delta`, `status_kind` (colour class).
+- `model.rs`: `TableModel`, a `slint::Model` that builds a `RowItem` only when the `ListView` asks (RTM-D28).
+- `jobs.rs`: `Bg<T>` worker with cancel flag, newest progress and result; `group`, `format_bytes`, `format_clock`, `eta_from`.
+- `settings.rs`: `AppPaths` (`%LOCALAPPDATA%\Retime\logs`, `\journal`, settings in `%APPDATA%\Retime\settings.json`; `RETIME_DATA_DIR` moves all three into one folder), `Settings` (JOB-6 fields plus type filter and hidden switch; a missing or damaged file gives the defaults), `parse_extensions`, `scan_options`.
+- `logging.rs`: one `tracing-subscriber` fmt layer writing `retime-YYYYMMDD.log`; Retime targets from DEBUG, other crates ERROR only, the `retime::detect` trace only while the verbose setting is on (JOB-5, DET-11).
+- `autotest.rs`: test hook. `RETIME_AUTOTEST` = `apply-undo` (scan, select all selectable, apply, CSV, undo, rescan, JSON to `RETIME_AUTOTEST_OUT`, exit), `apply`, `progress`, `preview`, `confirm`, `empty`, `about`, `settings`, `patterns`. With the hook the window opens off-screen and not activated; `RETIME_SCREENSHOT=<png>` renders the state with `Window::take_snapshot` on the software renderer, saves it and exits.
+- `ui/theme.slint`: `Theme` (light and dark status colours, spacing), `Cols` (shared column widths), `StatusChip` (dot plus word), `Counter`, `Tick`, `Modal`, `ButtonRow`. `ui/app.slint`: `MainWindow` (min 1300 x 600 logical px): folder row (Open folder, path field, Rescan, Custom patterns, Undo last run, Settings, About), options card (sub-folders, kinds, extra extensions, zone combo with the resolved name and offset, file times, `_original`), counter strip of PRV-4, filter row, table with sortable header and detail panel, action bar (Dry run, Apply N files), result page, and the modal dialogs confirm, message, progress, About (`AboutSlint`, licences, ExifTool notice, shortcuts), Settings, Custom patterns (live test against the selected names, else the first 50). Shortcuts: Ctrl+O, Ctrl+A, Delete, Space, Up, Down, F5, Esc. A drag over the window shows a drop highlight.
 - Renderer: femtovg first, software as the fallback, picked by the winit backend; no Skia.
-- Table: a header row of clickable cells and a `ListView` with one row component per row (real check box, status styling, detail action); not `StandardTableView`.
-- Model: a custom `slint::Model` over a Rust-owned `Vec<RowData>`, a `Vec<u32>` view of data indices after filter and sort, and an inverse position map; filter and sort rebuild the view and call `reset()`; a toggle or a finished row calls `row_changed`; sort keys are precomputed per column.
-- Drag and drop: Slint's `DropArea` receives no OS file drags. The `unstable-winit-030` feature and `slint::winit_030::WinitWindowAccessor::on_winit_window_event` match `WindowEvent::DroppedFile` (and `HoveredFile`, `HoveredFileCancelled` for a highlight). Several dropped items arrive as several events. The folder picker and the pasted path (SCN-1) are the stable path. `slint` is pinned exactly and the drop check reruns on each upgrade.
+- Drag and drop: Slint's `DropArea` receives no OS file drags. The `unstable-winit-030` feature and `slint::winit_030::WinitWindowAccessor::on_winit_window_event` match `WindowEvent::DroppedFile` (a file opens its folder) and `HoveredFile`, `HoveredFileCancelled` for the highlight. The folder picker (`rfd::AsyncFileDialog` with `set_parent`) and the pasted path (SCN-1) are the stable path. `slint` is pinned exactly and the drop check reruns on each upgrade.
+- Scripts: `scripts/gui-smoke.ps1` (synthetic folder under `%TEMP%`, `apply-undo` hook, WM_NULL through `SendMessageTimeout` every 200 ms, checks of the JSON, journal and log; `-Software` forces `winit-software`), `scripts/gui-screenshots.ps1` (seven states into `docs/screenshots/` through the snapshot hook; folders passed by a relative name so no local path shows).
+- Tests (23 unit tests): `table` (row text, filters, sort both ways, SEL-4 commands on shown rows, toggle of an unselectable row, detail candidates and reason, view positions), `settings` (defaults of SCN-2, WRT-6, SAF-5, SCN-7, TZ-1, round trip with a Vietnamese path, damaged file, extensions, scan options, data folder), `logging` (filter, file name), `jobs` (formats, ETA, worker), `autotest` (modes, document, PNG round trip).

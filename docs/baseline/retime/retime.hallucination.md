@@ -3,8 +3,8 @@ baseline_schema: "3.1.0"
 pack: "retime"
 document: "hallucination"
 status: "draft"
-updated: "2026-12-15"
-code_ref: "55b2ce5"
+updated: "2026-12-16"
+code_ref: "f9b7b19"
 ---
 
 # Retime - decisions, open questions and risks
@@ -57,6 +57,8 @@ code_ref: "55b2ce5"
 | RTM-D42 | ExifTool write command and success rule | closed | RTM-D25, RTM-D26, RTM-D38 |
 | RTM-D43 | Encoder-made HEIC and AVIF fixtures | closed | RTM-D39 |
 | RTM-D44 | Command line choices: names, defaults, prompt and exit codes | closed | RTM-D41, RTM-D10 |
+| RTM-D45 | Retry of a file step held by another program | closed | RTM-D40, RTM-D41 |
+| RTM-D46 | Window layout, data folder and test hook | closed | RTM-D28, RTM-D44 |
 ## Closed decisions
 
 Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2026-12. Decisions RTM-D20 to RTM-D33 were closed on 2026-12-15 from the spike reports and each cites its report.
@@ -307,6 +309,18 @@ Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2
 - Rejected: a `ctrl-c` crate (a new dependency for one handler); exit code 0 for No (a script cannot tell a skipped write from a done one); an automatic roll back at start (writes without asking).
 - Note: `plan` and `apply` check ExifTool before any work (PKG-2) and exit with 3; `scan`, `patterns`, `test-name` and `undo --list` need none.
 
+### RTM-D45: Retry of a file step held by another program
+
+- Decision: `ReplaceFileW` and the deletion of temporary files are retried on os errors 32 (sharing violation), 33 (lock violation) and 1175 (unable to remove the file to be replaced) only, up to 10 tries with waits of 25, 50, 100, 200 ms and then 300 ms (1 875 ms in all, under a cap of about 3 s). A file still held after the last try is `Failed` with the system text and the original stays byte-identical, as before. The extra tries are kept in `FileOutcome::replace_retries`, in the journal end record (`replace_retries`) and as a row warning. Decided 2026-12-15, Phase 4 review.
+- Why: indexers, sync clients and virus scanners open a new or changed file for a moment without delete sharing; on the build machine with Windows Search and OneDrive running, 2 to 6 of 29 apply tests failed per run with os error 1175, also on the unchanged Phase 3 code. After the retry 3 runs in a row passed 239 of 239 tests. [user]
+- Rejected: committing with the failure recorded only as a risk (a real user's indexer meets the same error); waiting until the indexer is quiet (not reproducible on a user's machine). [user]
+- Note: a handle held longer than the 1.9 s still fails the file; that stays a risk.
+
+### RTM-D46: Window layout, data folder and test hook
+
+- Decision: (1) The table shows check box, file name, pattern, name date, metadata date, delta, precision and status; folder and writer of PRV-1 are shown in the detail panel of the selected row, and the text filter matches the folder. (2) Logs and the journal sit in `%LOCALAPPDATA%\Retime\`, settings in `%APPDATA%\Retime\settings.json` (JOB-6); `RETIME_DATA_DIR` moves all of them into one folder for scripts and tests. (3) `retime.exe <folder>` scans that folder at start. (4) `RETIME_AUTOTEST` drives fixed flows through the same code paths as the buttons without the confirmation dialogs; while it is set the window opens off-screen and not activated, and `RETIME_SCREENSHOT` saves the window's own `take_snapshot` picture (software renderer) as PNG through the `png` crate already in the tree. (5) Start-up recovery asks first (default Later) and stale temporary files are deleted only after a second Yes (SAF-4, SAF-9). Decided 2026-12-15, Phase 4 build.
+- Why: eight text columns plus the detail panel fit 1300 logical pixels without eliding the dates; scripts must not touch a real profile; a test run must not take the screen, the keyboard or the focus of the person using the machine, so no screen capture and no injected input are used. [agent]
+- Rejected: screen capture with a topmost window (it took the foreground on the owner's screen); injected mouse input for the drop check (same reason). [user]
 ## Open questions
 
 None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
@@ -341,7 +355,9 @@ None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
   - HEIC is verified on a real-encoder file (WIC HEIF encoder) but not on a camera file; ExifTool 13.68 writes that file only after retries (RTM-D40: 7 of 16 single tries succeed, Perl hash order). A future ExifTool or another encoder layout may fail more often; re-test on each upgrade.
   - `nom-exif` 3.8.0 misreads version 1 `mvhd` as 1904, fails on a JPEG with XMP and no EXIF, answers `unsupported media format` for an M4V or M4A whose `moov` ExifTool moved, and has no reader for GIF, BMP, MP3, FLAC, OGG, WAV, AAC or AVI; those reads go to the ExifTool batch (READ-1).
   - The folder drop hook `unstable-winit-030` is tied to winit 0.30 and can break on a Slint upgrade; `slint` is pinned exactly and the drop check reruns on each upgrade (RTM-D28).
-  - Whether Slint falls back from femtovg to the software renderer when OpenGL is missing is untested (Phase 4 gate).
+  - Whether Slint falls back from femtovg to the software renderer when OpenGL is missing is untested on a machine without GPU drivers; the forced software renderer (`SLINT_BACKEND=winit-software`) runs the 300-file smoke test and renders every screenshot (Phase 4 gate, manual item).
+  - A folder dropped from Explorer is not checked by a person at the Phase 4 build: the drop hook is the one Spike S2 measured, and its check (`droptest.ps1`) injects mouse input, which test runs no longer do (RTM-D46). The folder picker is likewise not opened by a person.
+  - A third-party handle held longer than the 1.9 s retry window still fails the file (RTM-D45); the original stays intact and the run goes on.
   - A system-zone machine in Vietnam resolves to `Asia/Bangkok`; dates before 1975 differ from `Asia/Ho_Chi_Minh` (RTM-D20).
   - `lofty` rewrites files and adds an ID3v2 chunk to WAV by default; the explicit RIFF INFO tag adds 6 bytes (WRT-5).
   - A QuickTime file with a damaged atom tree must be refused, not patched.
@@ -353,7 +369,7 @@ None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
   - The `nom-exif` failure on an M4V or M4A whose `moov` ExifTool moved in front of `mdat` (READ-1) was not reproduced with a hand-built file; the native scanner reads either layout. Retime never lets ExifTool write a movie (RTM-D29), so such a file comes only from other tools; the round-trip tests patch `moov`-first and `moov`-last files natively (`m4v` version 1 with `moov` last).
   - The year bound reads the system clock in UTC; a machine with a wrong clock moves it (RTM-D22).
   - Undo restores values, not copies (RTM-D41): an image or audio file whose tags another tool changed after the run is refused with `Changed` and left as it is; only the `_original` option (off by default) restores a file byte for byte.
-  - Logging to `%LOCALAPPDATA%\Retime\logs\` (JOB-5) is not built yet; the core emits `tracing` events and the binaries install the subscriber in Phase 4 and Phase 5.
+  - Logging to `%LOCALAPPDATA%\Retime\logs\` (JOB-5) is built in the window (`retime-YYYYMMDD.log`, the DET-11 trace behind the verbose setting); the command line does not write that file yet.
   - The command line has no log file yet (JOB-5): it prints notes and failures on stderr, and the core `tracing` events (DET-11) are not collected by the binary. The progress line, the colour and the Ctrl+C handler are tested as text, flag and signal behaviour, not on an interactive console window.
   - `scripts/check.ps1` needs `-ExecutionPolicy Bypass` where the machine policy blocks scripts, and the ExifTool tests need `vendor/exiftool/exiftool.exe`, which the script fetches.
 
@@ -362,5 +378,5 @@ None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
 All three spikes are finished; their reports are the evidence for RTM-D20 to RTM-D33. The prototypes under `spikes/` stay as reference and are not workspace members.
 
 - Spike S1, engine comparison: `docs/spikes/S1-write-engines.md`. Filled the capability matrix; answered RTM-Q5, RTM-Q6, RTM-Q7 (RTM-D24 to RTM-D26); measured the QuickTime date behavior behind RTM-D29. Its open items closed in the Phase 3 build: HEIC from a real encoder (RTM-D43) and `webm`, `mpg`, `mpeg` (ExifTool refuses to write them; file times only).
-- Spike S2, Slint 1.19 table: `docs/spikes/S2-slint-table.md`. Answered RTM-Q9 (RTM-D28). Open: the folder picker was not opened interactively; the About popup was not inspected visually; software-renderer fallback without OpenGL untested.
+- Spike S2, Slint 1.19 table: `docs/spikes/S2-slint-table.md`. Answered RTM-Q9 (RTM-D28). Open: the folder picker was not opened interactively; software-renderer fallback without OpenGL untested. The About dialog of the product was inspected in `docs/screenshots/05-about.png` (Phase 4).
 - Spike S3, pattern set, time zone and file times: `docs/spikes/S3-patterns-time.md`. Answered RTM-Q1 to RTM-Q4 and RTM-Q8 (RTM-D20 to RTM-D23, RTM-D27); produced RTM-D30 to RTM-D32. Open: FAT32 and exFAT file times.

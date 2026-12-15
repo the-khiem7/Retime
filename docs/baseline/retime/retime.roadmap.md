@@ -3,13 +3,13 @@ baseline_schema: "3.1.0"
 pack: "retime"
 document: "roadmap"
 status: "draft"
-updated: "2026-12-15"
-code_ref: "55b2ce5"
+updated: "2026-12-16"
+code_ref: "f9b7b19"
 ---
 
 # Retime - roadmap
 
-Phase 0 to Phase 3 are implemented and meet their gates (evidence below), with two gate items recorded as open risks in Phase 3 (FAT32 and exFAT file times; HEIC on a camera file). Phase 5 is implemented and meets its gate (evidence below). Phase 4, Phase 6 and Phase 7 are not finished. Requirement IDs refer to `retime.introduction.md`; reasons live in `retime.hallucination.md`; modules live in `retime.sourcecode.md`.
+Phase 0 to Phase 3 are implemented and meet their gates (evidence below), with two gate items recorded as open risks in Phase 3 (FAT32 and exFAT file times; HEIC on a camera file). Phase 4 is implemented; its automatic gate items pass and four items need a person or a later step (evidence below). Phase 5 is implemented and meets its gate (evidence below). Phase 6 and Phase 7 are not started. Requirement IDs refer to `retime.introduction.md`; reasons live in `retime.hallucination.md`; modules live in `retime.sourcecode.md`.
 
 ## Phase table
 
@@ -19,7 +19,7 @@ Phase 0 to Phase 3 are implemented and meet their gates (evidence below), with t
 | Phase 1 | Detection core and tests | Phase 0 | done |
 | Phase 2 | Metadata read and plan | Phase 1 | done |
 | Phase 3 | Writers, journal and undo | Phase 2 | done (FAT32 and exFAT file times open as a risk) |
-| Phase 4 | Slint GUI | Phase 3 | not started (a window with the version and the Slint attribution builds) |
+| Phase 4 | Slint GUI | Phase 3 | done (automatic gate items pass; Explorer drop, folder picker and GPU-less fallback need a person; README badge open) |
 | Phase 5 | CLI | Phase 3 | done (six commands, exit codes 0 to 4, JSON documents; logging file of JOB-5 open) |
 | Phase 6 | Packaging | Phase 4, Phase 5 | not started |
 | Phase 7 | MSI installer (later) | Phase 6 | not started |
@@ -72,8 +72,17 @@ The prototypes under `spikes/` (`s1-engine`, `s2-slint-table`, `s3-patterns-time
 ## Phase 4: Slint GUI
 
 - Scope: folder picker (`rfd`) and drag and drop through `unstable-winit-030`, options, custom `ListView` table with a custom index model, sorting and filters, row detail, custom pattern test, apply button and confirmation summary, progress (coalesced to 50 ms) and cancel, result screen, CSV export, settings, About dialog with `AboutSlint` reachable from the top-level menu, "Made with Slint" badge image in the README and on the release page.
-- Done: Spike S2 measured the table at 50 000 rows and the 50 ms feed; the winit drop hook logged `DroppedFile` for a folder.
+- Status: done. Built in `crates/retime-app` (`app`, `table`, `model`, `jobs`, `settings`, `logging`, `autotest`, `ui/app.slint`, `ui/theme.slint`; see `retime.sourcecode.md`), plus `scripts/gui-smoke.ps1`, `scripts/gui-screenshots.ps1` and seven PNG pictures in `docs/screenshots/` (69 to 192 KB). Core additions: `time::zone_names`, undo progress per file, and the retry of a file held by another program (RTM-D45). Choices in RTM-D46. Release `retime.exe` is 17 305 088 bytes (femtovg and software renderers). Spike S2 measured the table at 50 000 rows and the 50 ms feed before the build.
 - Gate: a manual run on a folder of 10 000 synthetic files scans, previews, applies and undoes with a responsive window; every item of PRV, SEL, JOB and RPT has a check in a written test script; a folder dropped on the window from Explorer starts a scan, and after each Slint upgrade the drop check (`droptest.ps1` of Spike S2) still logs `DroppedFile`; the app starts with the software renderer when OpenGL is unavailable (`SLINT_BACKEND=winit-software`, on a machine or VM without GPU drivers); the folder picker opens parented to the window and the About dialog shows the attribution.
+- Gate evidence:
+  - Tests: `cargo test --workspace` 3 runs in a row, each 239 passed, 0 failed (`retime-app` 23, `retime-cli` 36, `retime-core` 174, `retime-fixtures` 6); `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --all -- --check` clean.
+  - 10 000 files, verified automatically (not by a person): `scripts/gui-smoke.ps1 -Count 10000` (4 000 jpg, 1 000 png, 3 000 mp4, 1 000 mp3, 500 flac, 500 m4a in 20 folders) passed twice. Release build with the off-screen hook: scan 625 ms, apply 10 000 written and 0 failed in 212 752 ms, CSV with BOM and 10 001 lines, undo 10 000 restored and 0 failed, rescan 10 000 rows with the first preselection, `Updated 10000 of 10000`; the window answered 2 196 WM_NULL probes, slowest 233.0 ms, mean 0.7 ms, 0 timeouts, longest gap of the 50 ms timer 504 ms; flow 462.4 s. An earlier run of the same build stage gave apply 107 976 ms, 1 236 probes, slowest 338.8 ms, 0 timeouts. The log held the apply line and the journal one run file.
+  - Software renderer: `gui-smoke.ps1 -Count 300 -Software` passed (34 probes, slowest 15.5 ms); every screenshot is rendered by the software renderer. The automatic fallback on a machine without GPU drivers is not verified (manual item).
+  - PRV, SEL, JOB and RPT, the check of each: PRV-1 `table` sort tests, `TableModel` builds rows on demand, 10 000 rows in the smoke test (folder and writer in the detail panel, RTM-D46); PRV-2 `rows_carry_name_date_pattern_precision_and_status_text`, warning mark per row, picture 02; PRV-3 `text_filter_matches_name_or_folder_case_insensitively`, `mismatched_only_and_status_filters_follow_the_plan`, `the_type_filter_becomes_scan_options`; PRV-4 counter strip from `Plan::summary` (`summary_counts_follow_prv_4`), picture 02 (107 total, 102 OK, 5 no match split by reason); PRV-5 `the_detail_lists_every_candidate_marks_the_winner_and_gives_the_reason`, picture 02; PRV-6 Dry run button on the same path as Apply with `dry_run` (`a_dry_run_reports_the_same_rows_and_writes_nothing`). SEL-1 to SEL-3, SEL-5, SEL-6 the plan tests of Phase 2 plus `toggling_a_row_that_is_not_selectable_keeps_it_unselected`; SEL-4 `select_all_none_invert_and_flagged_follow_sel_4_on_the_shown_rows`, the Apply button counts `selected_count`, the confirmation's default and Enter button is Cancel (picture 03). JOB-1 smoke probes and picture 06 (current file, 280 of 2 500 files, bytes, elapsed, about 1:13 left); JOB-2 `cancel_stops_after_the_file_in_hand_and_leaves_no_half_written_file` and the progress picture run, which cancels the job and exits after it ends; JOB-3 scan, read and plan progress with Cancel through `JobControl`; JOB-4 per-file outcomes on the result screen; JOB-5 `the_pattern_trace_needs_the_verbose_setting`, `the_log_file_is_named_by_day`, smoke log check; JOB-6 `settings_round_trip_through_the_file` and the defaults test. RPT-1 result screen (picture 07, `Updated 300 of 300`), failures-only switch; RPT-2 smoke CSV check; RPT-3 `scan_errors_travel_into_the_plan` and the scan-error note on the result screen.
+  - About dialog: picture 05 shows `AboutSlint` (version 1.19.1), the licences, the ExifTool notice and the shortcut list; About sits in the top-level button row.
+  - Start-up: the ExifTool self-check runs on a worker before any scan; the recovery prompt counts pending entries with `journal::list_runs` and rolls back only after a Yes (RTM-D46).
+  - Needs a person (not verified): a folder dragged from Explorer onto the window starts a scan (the drop hook is built; Spike S2's `droptest.ps1` injects mouse input and was not rerun, RTM-D46); the folder picker opens parented to the window (`set_parent` is compiled in, not opened); start with femtovg unavailable on a GPU-less VM; high-DPI look at scale factors other than the build machine's.
+  - Open: the "Made with Slint" badge image in the README and on the release page (LIC-2) is not added; the README is outside this phase's files.
 
 ## Phase 5: CLI
 
@@ -106,7 +115,7 @@ The prototypes under `spikes/` (`s1-engine`, `s2-slint-table`, `s3-patterns-time
 
 ## Final evidence
 
-Spike reports `docs/spikes/S1-write-engines.md`, `docs/spikes/S2-slint-table.md` and `docs/spikes/S3-patterns-time.md`; raw results under `spikes/*/results/`. Product evidence for Phase 0 to Phase 3 is in the gate evidence lines above; final evidence for the product comes after Phase 6.
+Spike reports `docs/spikes/S1-write-engines.md`, `docs/spikes/S2-slint-table.md` and `docs/spikes/S3-patterns-time.md`; raw results under `spikes/*/results/`. Product evidence for Phase 0 to Phase 5 is in the gate evidence lines above; final evidence for the product comes after Phase 6.
 
 ## Risks
 
@@ -114,4 +123,4 @@ See the Risks and Spikes sections of `retime.hallucination.md`.
 
 ## Next action
 
-Phase 4 can proceed (the command line is done): the window calls `pipeline::plan_folder`, `job::ApplyJob` (or `apply::apply_with`), `journal::recover_with` at start, `journal::undo_with` and `report::Report`, and install the `tracing` log file of JOB-5. Before a release, measure file times on a FAT32 and an exFAT volume.
+Phase 6 can start. Before it: add the "Made with Slint" badge image to the README (LIC-2); a person checks an Explorer drop, the folder picker and the start on a GPU-less VM (Phase 4 manual items). Before a release, measure file times on a FAT32 and an exFAT volume.
