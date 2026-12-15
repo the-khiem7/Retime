@@ -1,5 +1,6 @@
 # Rust build output
 /target/
+**/target/
 **/*.rs.bk
 
 # Bundled third-party tools (fetched by scripts, never committed)
