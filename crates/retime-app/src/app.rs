@@ -326,7 +326,7 @@ impl App {
                 tracing::info!("exiftool {} ok at {path}", exiftool::PINNED_VERSION);
                 if let Some(ui) = self.ui() {
                     ui.set_exiftool_text(ss(format!(
-                        "ExifTool {} by Phil Harvey is bundled unmodified as a separate program ({path}) under the Perl Artistic License or the GNU General Public License. Retime starts it only to read and write the files you pick.",
+                        "ExifTool {} by Phil Harvey is bundled unmodified as a separate program in the exiftool folder, under the Perl Artistic License or the GNU General Public License. Retime starts it only to read and write the files you pick.",
                         exiftool::PINNED_VERSION
                     )));
                 }
@@ -383,6 +383,8 @@ impl App {
             self.open_folder(f);
         } else if let Some(Mode::Dialog(name)) = mode {
             self.show_dialog_for_hook(name);
+        } else if mode == Some(Mode::Empty) {
+            self.auto_shot();
         }
     }
 
@@ -741,12 +743,16 @@ impl App {
         let selected = d.selected_count();
         ui.set_counts(Self::counts_of(&d.plan, selected));
         ui.set_apply_count(i32::try_from(selected).unwrap_or(i32::MAX));
+        let zone = if d.plan.rows.is_empty() {
+            self.current_zone().name().to_string()
+        } else {
+            d.zone().name().to_string()
+        };
         let mut text = format!(
-            "{} of {} files shown   {} selected   zone {}",
+            "{} of {} files shown   {} selected   zone {zone}",
             group(d.view_len()),
             group(d.plan.rows.len()),
-            group(selected),
-            d.zone().name()
+            group(selected)
         );
         if !d.plan.scan_errors.is_empty() {
             text.push_str(&format!(
@@ -1091,7 +1097,18 @@ impl App {
         }
     }
 
-    fn apply_progress(&self, p: &Progress) {
+    fn apply_progress(self: &Rc<Self>, p: &Progress) {
+        let progress_shot = p.stage == Stage::Apply
+            && p.total > 0
+            && p.done * 10 >= p.total
+            && self
+                .auto
+                .borrow()
+                .as_ref()
+                .is_some_and(|t| t.mode == Mode::Progress);
+        if progress_shot {
+            self.auto_shot();
+        }
         let Some(ui) = self.ui() else { return };
         ui.set_job_indeterminate(p.total == 0);
         if p.total > 0 {
@@ -1828,14 +1845,16 @@ impl App {
                     (0..d.view_len()).find(|&v| d.row_text(v).is_some_and(|r| r.status == "Ready"))
                 };
                 self.set_current_view(first.and_then(|v| i32::try_from(v).ok()).unwrap_or(0));
+                self.auto_shot();
             }
             (Some(Step::Scan), Some(Mode::Dialog(name))) => self.show_dialog_for_hook(name),
             (Some(Step::Scan), Some(Mode::Confirm)) => {
                 self.data.borrow_mut().select_shown();
                 self.refresh();
                 self.request_apply(false);
+                self.auto_shot();
             }
-            (Some(Step::Scan), Some(Mode::ApplyUndo | Mode::Apply)) => {
+            (Some(Step::Scan), Some(Mode::ApplyUndo | Mode::Apply | Mode::Progress)) => {
                 self.data.borrow_mut().select_shown();
                 self.refresh();
                 let n = self.data.borrow().selected_count();
@@ -1887,10 +1906,50 @@ impl App {
         } else {
             ui.set_dialog(ss(name));
         }
+        self.auto_shot();
+    }
+
+    /// Saves the picture of the window a script asked for, a moment after the state is shown, then
+    /// ends the program (a running job is cancelled first and the exit follows its end).
+    fn auto_shot(self: &Rc<Self>) {
+        let path = {
+            let mut a = self.auto.borrow_mut();
+            let Some(t) = a.as_mut() else { return };
+            if t.shot_taken {
+                return;
+            }
+            let Some(p) = t.screenshot.clone() else { return };
+            t.shot_taken = true;
+            p
+        };
+        let a = self.clone();
+        Timer::single_shot(Duration::from_millis(700), move || {
+            let Some(ui) = a.ui() else { return };
+            let saved = ui
+                .window()
+                .take_snapshot()
+                .map_err(|e| e.to_string())
+                .and_then(|b| crate::autotest::encode_png(b.width(), b.height(), b.as_bytes()))
+                .and_then(|png| std::fs::write(&path, png).map_err(|e| e.to_string()));
+            match saved {
+                Ok(()) => tracing::info!("screenshot saved: {}", path.display()),
+                Err(e) => tracing::error!("screenshot failed: {e}"),
+            }
+            if a.job.borrow().is_some() {
+                a.cancel_job();
+            } else {
+                let _ = slint::quit_event_loop();
+            }
+        });
     }
 
     fn auto_apply_done(self: &Rc<Self>, report: &ApplyReport, rep: &Report, elapsed: Duration) {
         if !self.auto_active() {
+            return;
+        }
+        let after_shot = self.auto.borrow().as_ref().is_some_and(|t| t.shot_taken);
+        if after_shot {
+            let _ = slint::quit_event_loop();
             return;
         }
         let mode = {
@@ -1903,6 +1962,9 @@ impl App {
             t.put("run_id", report.run_id.clone());
             t.mode
         };
+        if mode == Mode::Apply {
+            self.auto_shot();
+        }
         if mode != Mode::ApplyUndo {
             return;
         }

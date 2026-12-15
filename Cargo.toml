@@ -18,6 +18,7 @@ clap = { version = "=4.6.10", features = ["derive"] }
 jiff = "=1.1.1"
 lofty = "=0.26.0"
 nom-exif = "=3.8.0"
+png = "=0.18.1"
 regex = "=1.13.2"
 rfd = "=0.18.0"
 serde = { version = "=1.0.230", features = ["derive"] }

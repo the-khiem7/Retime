@@ -8,6 +8,13 @@
 //! | `preview` | scan, show the first ready row in the detail panel, stay on the table |
 //! | `confirm` | scan, select every selectable row, show the confirmation summary |
 //! | `about`, `settings`, `patterns` | show that dialog (after the scan when a folder is given) |
+//! | `empty` | the start screen |
+//! | `progress` | scan, select every selectable row, apply; the screenshot is taken while it runs |
+//!
+//! With `RETIME_SCREENSHOT=<file.png>` the window renders itself with `take_snapshot` once the
+//! state is on screen, saves the PNG and exits; no screen capture and no window in front is needed.
+//! While the hook is set the window opens off-screen and is not activated, so it never takes the
+//! focus of the person using the machine.
 //!
 //! The flow runs on the same code paths as the buttons (`start_scan`, `start_apply`, `start_undo`)
 //! without the confirmation dialogs, because a script has no one to click them.
@@ -23,6 +30,8 @@ pub enum Mode {
     Apply,
     Preview,
     Confirm,
+    Empty,
+    Progress,
     Dialog(&'static str),
 }
 
@@ -45,6 +54,29 @@ pub struct AutoTest {
     pub error: Option<String>,
     /// Rows selected by the plan before the flow selected everything selectable.
     pub preselected: usize,
+    /// Where the window saves its own picture once the state is reached.
+    pub screenshot: Option<PathBuf>,
+    pub shot_taken: bool,
+}
+
+/// True when a script drives the window (the hook variable is set).
+pub fn hook_is_set() -> bool {
+    std::env::var_os("RETIME_AUTOTEST").is_some_and(|v| !v.is_empty())
+}
+
+/// Encodes an RGBA buffer as PNG.
+pub fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut out, width, height);
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        enc.set_compression(png::Compression::High);
+        let mut w = enc.write_header().map_err(|e| e.to_string())?;
+        w.write_image_data(rgba).map_err(|e| e.to_string())?;
+        w.finish().map_err(|e| e.to_string())?;
+    }
+    Ok(out)
 }
 
 /// Reads the mode from the text of `RETIME_AUTOTEST`.
@@ -54,6 +86,8 @@ pub fn parse_mode(text: &str) -> Option<Mode> {
         "apply" => Mode::Apply,
         "preview" => Mode::Preview,
         "confirm" => Mode::Confirm,
+        "empty" => Mode::Empty,
+        "progress" => Mode::Progress,
         "about" => Mode::Dialog("about"),
         "settings" => Mode::Dialog("settings"),
         "patterns" => Mode::Dialog("patterns"),
@@ -73,6 +107,10 @@ impl AutoTest {
             result: Map::new(),
             error: None,
             preselected: 0,
+            screenshot: std::env::var_os("RETIME_SCREENSHOT")
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from),
+            shot_taken: false,
         })
     }
 
@@ -115,6 +153,8 @@ mod tests {
         assert_eq!(parse_mode("apply-undo"), Some(Mode::ApplyUndo));
         assert_eq!(parse_mode(" apply "), Some(Mode::Apply));
         assert_eq!(parse_mode("about"), Some(Mode::Dialog("about")));
+        assert_eq!(parse_mode("empty"), Some(Mode::Empty));
+        assert_eq!(parse_mode("progress"), Some(Mode::Progress));
         assert_eq!(parse_mode("nothing"), None);
     }
 
@@ -128,6 +168,8 @@ mod tests {
             result: Map::new(),
             error: None,
             preselected: 0,
+            screenshot: None,
+            shot_taken: false,
         };
         a.put("rows", 3);
         assert_eq!(a.document()["ok"], json!(true));
@@ -135,5 +177,18 @@ mod tests {
         a.error = Some("boom".into());
         assert_eq!(a.document()["ok"], json!(false));
         assert_eq!(a.document()["error"], json!("boom"));
+    }
+
+    #[test]
+    fn a_png_round_trips_its_size_and_pixels() {
+        let px: Vec<u8> = (0..4 * 3 * 2).map(|i| (i * 10) as u8).collect();
+        let bytes = encode_png(3, 2, &px).expect("encode");
+        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
+        let dec = png::Decoder::new(std::io::Cursor::new(bytes));
+        let mut r = dec.read_info().expect("info");
+        let mut buf = vec![0; r.output_buffer_size().expect("size")];
+        let info = r.next_frame(&mut buf).expect("frame");
+        assert_eq!((info.width, info.height), (3, 2));
+        assert_eq!(&buf[..info.buffer_size()], &px[..]);
     }
 }

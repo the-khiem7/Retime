@@ -155,9 +155,11 @@ fn a_file_held_open_for_a_moment_is_written_after_retries() {
     // A rewriting audio file: its write takes milliseconds, so the replacement meets the handle.
     let files = write_files(&dir, &["mp3"]);
     let plan = plan_all(&dir, &zone);
+    // 1.2 s: the replacement starts within it and the 1.9 s retry window outlasts it, also in a
+    // slow debug run.
     let holds: Vec<_> = files
         .iter()
-        .map(|p| hold_open(p, std::time::Duration::from_millis(400)))
+        .map(|p| hold_open(p, std::time::Duration::from_millis(1200)))
         .collect();
     let report = apply(&plan, &apply_opts(&journal, &zone), &JobControl::new()).expect("apply");
     for h in holds {

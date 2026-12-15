@@ -34,6 +34,23 @@ fn folder_argument() -> Option<std::path::PathBuf> {
         .map(|a| retime_core::scan::normalize_input_path(&a.to_string_lossy()))
 }
 
+/// For a script run: the window opens off-screen and is not activated, so it never takes the focus
+/// of the person using the machine. A screenshot run uses the software renderer, which renders
+/// `take_snapshot` without a GPU surface.
+fn select_test_backend() -> Result<()> {
+    use slint::winit_030::winit;
+    let mut sel = slint::BackendSelector::new().backend_name("winit".into());
+    if std::env::var_os("RETIME_SCREENSHOT").is_some_and(|v| !v.is_empty()) {
+        sel = sel.renderer_name("software".into());
+    }
+    sel.with_winit_window_attributes_hook(|a| {
+        a.with_active(false)
+            .with_position(winit::dpi::PhysicalPosition::new(-20_000, -20_000))
+    })
+    .select()?;
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let paths = settings::AppPaths::discover();
     let settings = settings::Settings::load(&paths.settings_file);
@@ -47,6 +64,9 @@ fn main() -> Result<()> {
         log.as_deref()
             .map_or_else(|| "none".to_string(), |p| p.display().to_string())
     );
+    if autotest::hook_is_set() {
+        select_test_backend()?;
+    }
     let window = ui::MainWindow::new()?;
     let app = app::App::new(
         &window,

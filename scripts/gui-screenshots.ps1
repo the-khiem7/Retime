@@ -1,23 +1,20 @@
 <#
 .SYNOPSIS
-  Captures the main states of the Retime window into docs/screenshots/ (PNG).
+  Saves pictures of the main states of the Retime window into docs/screenshots/ (PNG).
 .DESCRIPTION
-  Starts retime.exe with the RETIME_AUTOTEST hook for each state (empty, preview, confirm, progress, result,
-  patterns, about), waits until the state is on screen, makes the window topmost and copies its rectangle
-  from the screen. Needs an interactive desktop. The data folder is private (RETIME_DATA_DIR). The script warns about any shot over
-  300 KB.
+  Starts retime.exe once per state (empty, preview, confirm, patterns, about, progress, result) with the
+  test hook RETIME_AUTOTEST and RETIME_SCREENSHOT. The window opens off-screen without taking the focus,
+  renders itself with Slint take_snapshot (software renderer), saves the PNG and exits. No screen capture,
+  no window in front and no keyboard or mouse input. The data folder is private (RETIME_DATA_DIR). The
+  script warns about any picture over 300 KB.
 .PARAMETER Exe
   The GUI executable. Default target\release\retime.exe.
 .PARAMETER Out
   Output folder. Default docs\screenshots.
-.PARAMETER Software
-  Uses the software renderer (SLINT_BACKEND=winit-software).
-#>
-[CmdletBinding()]
+#>[CmdletBinding()]
 param(
     [string]$Exe,
-    [string]$Out,
-    [switch]$Software
+    [string]$Out
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,45 +28,6 @@ if (-not (Test-Path (Join-Path $corpus 'IMG_20250105_220723.jpg'))) {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
     cargo run -q -p retime-fixtures --bin gen-fixtures
 }
-
-Add-Type -AssemblyName System.Drawing
-Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-using System.Drawing;
-public static class RetimeShot {
-    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
-    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
-    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
-    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
-    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
-    [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
-    public delegate bool EnumProc(IntPtr h, IntPtr l);
-    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc p, IntPtr l);
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
-    // The largest visible top-level window of a process: the app also owns small helper windows.
-    public static IntPtr Main(uint pid) {
-        IntPtr best = IntPtr.Zero; long bestArea = 0;
-        EnumWindows((h, l) => {
-            uint p; GetWindowThreadProcessId(h, out p);
-            if (p == pid && IsWindowVisible(h)) {
-                RECT r; GetWindowRect(h, out r);
-                long a = (long)(r.Right - r.Left) * (r.Bottom - r.Top);
-                if (a > bestArea) { bestArea = a; best = h; }
-            }
-            return true;
-        }, IntPtr.Zero);
-        return bestArea > 400 * 300 ? best : IntPtr.Zero;
-    }
-    public static Rectangle Bounds(IntPtr h) {
-        RECT r; DwmGetWindowAttribute(h, 9, out r, Marshal.SizeOf(typeof(RECT)));
-        return new Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
-    }
-}
-'@
-[void][RetimeShot]::SetProcessDPIAware()
 
 # A folder with every kind of row: unchanged, flagged, no date, file times only, no match, invalid date,
 # out of range, epoch, date only, hidden, and non-ASCII names.
@@ -116,78 +74,45 @@ function New-Bulk([string]$dir, [int]$n) {
     }
 }
 
-function Save-Shot([IntPtr]$h, [string]$file) {
-    [void][RetimeShot]::ShowWindow($h, 9)
-    [void][RetimeShot]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x0041)   # HWND_TOPMOST at the top left, NOSIZE | SHOWWINDOW
-    [void][RetimeShot]::SetForegroundWindow($h)
-    Start-Sleep -Milliseconds 700
-    $b = [RetimeShot]::Bounds($h)
-    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
-    $g.Dispose()
-    $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
-    $bmp.Dispose()
-    Write-Host ("   {0}  {1} x {2}  {3:n0} KB" -f (Split-Path $file -Leaf), $b.Width, $b.Height, ((Get-Item $file).Length / 1KB))
-}
-
-function Wait-Window($proc, [int]$sec = 30) {
-    $sw = [Diagnostics.Stopwatch]::StartNew()
-    while ($sw.Elapsed.TotalSeconds -lt $sec) {
-        $h = [RetimeShot]::Main([uint32]$proc.Id)
-        if ($h -ne [IntPtr]::Zero) { return $h }
-        Start-Sleep -Milliseconds 200
-    }
-    throw 'no window'
-}
-
-function Wait-Log([string]$data, [string]$text, [int]$sec = 120) {
-    $sw = [Diagnostics.Stopwatch]::StartNew()
-    while ($sw.Elapsed.TotalSeconds -lt $sec) {
-        $log = Get-ChildItem (Join-Path $data 'logs') -Filter *.log -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($log -and (Select-String -Path $log.FullName -Pattern $text -Quiet)) { return }
-        Start-Sleep -Milliseconds 200
-    }
-    throw "log never showed '$text'"
-}
-
-function Take([string]$name, [string]$mode, [string]$folder, [scriptblock]$ready) {
+function Take([string]$name, [string]$mode, [string]$folder, [int]$timeoutSec = 300) {
     $data = Join-Path $env:TEMP ("retime-shot-data-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
     New-Item -ItemType Directory -Force $data | Out-Null
+    $file = Join-Path $Out $name
+    Remove-Item $file -ErrorAction SilentlyContinue
     $env:RETIME_DATA_DIR = $data
-    if ($mode) { $env:RETIME_AUTOTEST = $mode } else { Remove-Item Env:RETIME_AUTOTEST -ErrorAction SilentlyContinue }
-    if ($Software) { $env:SLINT_BACKEND = 'winit-software' } else { Remove-Item Env:SLINT_BACKEND -ErrorAction SilentlyContinue }
-    $args = if ($folder) { "`"$folder`"" } else { '' }
-    $p = if ($args) { Start-Process $Exe -ArgumentList $args -PassThru } else { Start-Process $Exe -PassThru }
+    $env:RETIME_AUTOTEST = $mode
+    $env:RETIME_SCREENSHOT = $file
     try {
-        $h = Wait-Window $p
-        & $ready $data
-        Save-Shot $h (Join-Path $Out $name)
+        # The folder is passed by its relative name from its parent, so no local path shows in a picture.
+        if ($folder) {
+            $p = Start-Process $Exe -ArgumentList @((Split-Path $folder -Leaf)) -WorkingDirectory (Split-Path $folder) -PassThru
+        } else {
+            $p = Start-Process $Exe -WorkingDirectory $env:TEMP -PassThru
+        }
+        if (-not $p.WaitForExit($timeoutSec * 1000)) { Stop-Process -Id $p.Id -Force; throw "$name timed out" }
+        if (-not (Test-Path $file)) { throw "$name was not written" }
+        Write-Host ("   {0}  {1:n0} KB" -f $name, ((Get-Item $file).Length / 1KB))
     } finally {
-        if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
-        Remove-Item Env:RETIME_AUTOTEST, Env:RETIME_DATA_DIR -ErrorAction SilentlyContinue
-        Start-Sleep -Milliseconds 300
+        Remove-Item Env:RETIME_AUTOTEST, Env:RETIME_DATA_DIR, Env:RETIME_SCREENSHOT -ErrorAction SilentlyContinue
         Remove-Item -Recurse -Force $data -ErrorAction SilentlyContinue
     }
 }
-
-$show = Join-Path $env:TEMP 'retime-shot-showcase'
-$bulk = Join-Path $env:TEMP 'retime-shot-bulk'
+$show = Join-Path $env:TEMP 'retime-shots\Photos'
+$bulk = Join-Path $env:TEMP 'retime-shots\Camera'
 Remove-Item -Recurse -Force $show, $bulk -ErrorAction SilentlyContinue
 New-Showcase $show
 Write-Host '== screenshots'
-Take '01-empty.png' '' '' { param($d) Start-Sleep 2 }
-Take '02-preview.png' 'preview' $show { param($d) Wait-Log $d 'scan finished'; Start-Sleep 2 }
-Take '03-confirm.png' 'confirm' $show { param($d) Wait-Log $d 'scan finished'; Start-Sleep 2 }
-Take '04-patterns.png' 'patterns' $show { param($d) Wait-Log $d 'scan finished'; Start-Sleep 2 }
-Take '05-about.png' 'about' '' { param($d) Start-Sleep 2 }
+Take '01-empty.png' 'empty' ''
+Take '02-preview.png' 'preview' $show
+Take '03-confirm.png' 'confirm' $show
+Take '04-patterns.png' 'patterns' $show
+Take '05-about.png' 'about' ''
 New-Bulk $bulk 2500
-Take '06-progress.png' 'apply' $bulk { param($d) Wait-Log $d 'apply started'; Start-Sleep 3 }
+Take '06-progress.png' 'progress' $bulk
 Remove-Item -Recurse -Force $bulk -ErrorAction SilentlyContinue
-New-Bulk $bulk 2500
-Take '07-result.png' 'apply' $bulk { param($d) Wait-Log $d 'apply finished' 300; Start-Sleep 2 }
+New-Bulk $bulk 300
+Take '07-result.png' 'apply' $bulk
 Remove-Item -Recurse -Force $show, $bulk -ErrorAction SilentlyContinue
-
 # Keep every image under 300 KB.
 foreach ($f in Get-ChildItem $Out -Filter *.png) {
     if ($f.Length -gt 300KB) { Write-Host "   $($f.Name) is $([int]($f.Length / 1KB)) KB, over the limit" -ForegroundColor Yellow }

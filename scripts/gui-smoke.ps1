@@ -8,6 +8,8 @@
   window that does not answer within 2 seconds counts as unresponsive. The script fails when the window
   stops answering, when the flow does not finish in time, or when the JSON result shows a wrong count.
   Settings, journal and logs go to a private data folder (RETIME_DATA_DIR), never to the real profile.
+  While the hook is set the window opens off-screen and is not activated; the script sends no keyboard or
+  mouse input, only the WM_NULL probe.
 .PARAMETER Count
   Number of files to generate. Default 10000.
 .PARAMETER Exe
