@@ -4,7 +4,7 @@ pack: "retime"
 document: "hallucination"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "d4f6c8d"
+code_ref: "0b68d20"
 ---
 
 # Retime - decisions, open questions and risks
@@ -46,6 +46,12 @@ code_ref: "d4f6c8d"
 | RTM-D31 | File times set last, by attribute-only handle | closed | RTM-D4 |
 | RTM-D32 | Extra vendor patterns after version 1 | closed | RTM-D18 |
 | RTM-D33 | ExifTool package: renamed executable, mirror fallback, pinned hash | closed | RTM-D5 |
+| RTM-D34 | Read chain per format, movies read by the native scanner first | closed | RTM-D29, RTM-D24 |
+| RTM-D35 | Stored metadata values, comparison and bogus checks | closed | RTM-D12, RTM-D19, RTM-D27 |
+| RTM-D36 | Custom pattern contract | closed | RTM-D15, RTM-D30 |
+| RTM-D37 | Scan filter, hidden and error semantics | closed | RTM-D23 |
+| RTM-D38 | ExifTool session protocol and read tags | closed | RTM-D5, RTM-D33 |
+| RTM-D39 | Fixtures built in pure Rust | closed | RTM-D9 |
 ## Closed decisions
 
 Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2026-12. Decisions RTM-D20 to RTM-D33 were closed on 2026-12-15 from the spike reports and each cites its report.
@@ -233,6 +239,39 @@ Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2
 
 - Decision: the fetch script takes `https://exiftool.org/exiftool-13.68_64.zip` first and falls back to `https://downloads.sourceforge.net/project/exiftool/exiftool-13.68_64.zip` with a download-tool user agent; verifies SHA-256 `5A8826D52ECBF52147AD97326B00B35E00168B83FA068931F11BE3984295B7BF` (11 282 226 bytes); copies `exiftool(-k).exe` to `exiftool.exe` next to `exiftool_files/` under `vendor/exiftool/`; runs `-ver` and fails unless it prints `13.68`. Decided 2026-12-15, spikes S1 (`docs/spikes/S1-write-engines.md`, Setup) and S3 (`docs/spikes/S3-patterns-time.md`, sections 2 and 4.3).
 - Why: the main-site link answered 404 at the time of the spikes; the hash comes from the checksum list published at exiftool.org and matched a SourceForge download; the `-k` executable waits for a key press when started without arguments; a request with the default `Invoke-WebRequest` agent returns an HTML page. [agent]
+### RTM-D34: Read chain per format, movies read by the native scanner first
+
+- Decision: a file is read by the chain of its extension. EXIF images (jpg, jpeg, png, tiff, tif, webp, heic, heif, avif): `nom-exif`, then ExifTool. MP4, M4V, MOV, 3GP: the native atom scanner, then `nom-exif`, then ExifTool. MP3, FLAC, OGG, WAV: `lofty`, then ExifTool. M4A: `lofty`, then the native scanner, then ExifTool. GIF, BMP, AVI, MKV, WEBM, MPG, MPEG, AAC: ExifTool only. A reader that opens the file and finds no date ends the chain (the row shows a missing date); a reader that cannot open it hands the file on; a file no reader opens is `unknown` (SEL-5). Decided 2026-12-15, Phase 2 build.
+- Why: `nom-exif` 3.8.0 answers 1904 for a version 1 `mvhd` with no error, so a fallback would never run; the scanner returns the raw seconds exactly and reads 2 000 MP4 files in 178 ms with no process, against 166 ms for 2 000 JPEGs through `nom-exif` and 4.2 s for 2 000 GIFs through ExifTool (2.1 ms per file); a JPEG with XMP and no EXIF is an error in `nom-exif`, so it reaches ExifTool. [agent]
+- Rejected: `nom-exif` first for movies - it returns a wrong date for version 1 atoms with no error to trigger the fallback. [agent]
+- Note: READ-1 already says the scanner reads the raw atom seconds; this entry fixes the order for the movie family only.
+
+### RTM-D35: Stored metadata values, comparison and bogus checks
+
+- Decision: a metadata date is kept as the file stores it: an instant (QuickTime atoms, texts with `Z` or an offset, EXIF text with `OffsetTimeOriginal` or `OffsetTime`), a wall clock (EXIF text with no offset, read in the chosen zone), a day (`yyyy-MM-dd`) or a year; texts are cut to whole seconds; the ExifTool text `0000:00:00 00:00:00` of a QuickTime group is the 1904 zero; a name date with a time never equals a day or year value (the row is flagged); a date-only name equals a day value on the same calendar day. The bogus checks read the stored wall clock (the UTC wall clock for an instant): year 1971 or earlier, exactly 1904-01-01 00:00:00, exactly 1970-01-01 00:00:00, or within 120 seconds (inclusive) of the file's created or modified time and more than 86 400 seconds (exclusive) from the name date. Decided 2026-12-15, Phase 2 build.
+- Why: audio tags often hold a day or a year, and reading them as midnight would flag or overwrite wrongly; EXIF wall times carry no zone and RTM-D27 compares whole seconds after zone conversion; the edges are tested at 120 and 121 seconds and at 86 400 and 86 401 seconds. [agent]
+
+### RTM-D36: Custom pattern contract
+
+- Decision: a custom body is wrapped like a built-in one (token-bounded, `span` group); the group aliases `y M d h m s` are accepted in `(?P<n>` and `(?<n>` form; the body needs year, mon and day plus either all of hour, minute and second (date and time) or none (date only), or `epoch` alone (13 digits are milliseconds, 10 digits are seconds, other lengths are `OutOfRange`, the range of DET-12); a body that mixes epoch and date groups, misses a group or reuses the id of another pattern is an `InvalidPattern` error; custom patterns sort before the built-ins, so they win ties of equal span (DET-9); the live test runs the pattern alone on each sample name. Decided 2026-12-15, Phase 1 build.
+- Why: DET-1 needs bounded patterns everywhere; a missing group would panic or guess a value; custom-first gives the higher tie-break priority of DET-9 without a priority number. [agent]
+
+### RTM-D37: Scan filter, hidden and error semantics
+
+- Decision: the kind filter and the extension filter combine as a union, and two empty filters list every supported file; a file is hidden when it or any folder between the root and it has the HIDDEN or SYSTEM attribute, or its own name starts with a dot; links are not followed; the root must be a folder (`NotAFolder`); an entry that cannot be listed or stat'ed becomes a `ScanError` with a kind (AccessDenied, PathTooLong, NotFound, Other) and the scan goes on; progress is reported every 256 files and the cancel flag is checked per entry (a cancelled scan returns the files found so far with `cancelled` set). Decided 2026-12-15, Phase 2 build.
+- Why: SCN-4 selects by kind and by single extension, and a union lets "Image plus wav" work; a file in a hidden folder is not visible in Explorer, the reason of RTM-D23; following links could leave the chosen folder (PLT-4). [agent]
+
+### RTM-D38: ExifTool session protocol and read tags
+
+- Decision: ExifTool is found at `exiftool/exiftool.exe` next to the executable, else at `vendor/exiftool/exiftool.exe` in a parent folder of the executable or of the working directory, never on `PATH`. Each command sends `-charset filename=utf8`, its arguments one per line, `-echo4 RETIME_END:${status}` and `-execute`; stdout ends at `{ready}`, stderr at the marker, and the number after the marker is the command's exit status; a timeout kills the process and the session is not reused. The read command is `-j -G1 -m -DateTimeOriginal -CreateDate -OffsetTimeOriginal -OffsetTime -Error` for up to 200 paths; the date is `DateTimeOriginal`, then `CreateDate`, taken from the best group (EXIF groups, other groups, XMP, QuickTime, Composite); a GIF date comes from `XMP-xmp:CreateDate` because that is where the GIF writer stores it. Decided 2026-12-15, Phase 2 build.
+- Why: 2 000 GIFs read in 4.2 s through 10 commands; Vietnamese names in NFC and NFD and a path over 260 characters were read through the argument stream; without `-Error` ExifTool prints only the requested tags, so a file it cannot parse looks like a file with no date. [agent]
+
+### RTM-D39: Fixtures built in pure Rust
+
+- Decision: synthetic test media are built byte by byte by the `retime-fixtures` crate (JPEG with EXIF and XMP, PNG with `eXIf` and `tEXt`, TIFF, WebP with an `EXIF` chunk, GIF with an XMP extension, BMP, MP4 family atom trees in versions 0 and 1 with `moov` first or last and an optional `Keys` item or `(c)day` item, MP3 with ID3v2.3 and v2.4, FLAC, OGG, WAV, AAC, AVI, MKV, MPEG); every file stays under 50 KB; each test works in its own `tests/fixtures/generated/scratch/<name>/` folder. Decided 2026-12-15, Phase 0 build.
+- Why: tests then need only the toolchain and the fetched ExifTool, where the Spike S1 generator needed ffmpeg and x265; the output is deterministic (tested) and holds exactly the dates a test asserts. [agent]
+- Limits: HEIC is not generated (the Phase 3 gate needs a file from a real encoder); the TIFF and WebP fixtures hold no image data, and `nom-exif` rejects the TIFF, so the chain reads it through ExifTool.
+
 ## Open questions
 
 None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
@@ -274,6 +313,11 @@ None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
   - A name date that is wrong while the metadata date is right is handled only by the selection rule, not by detection.
   - Metadata read in one zone and name time in another can make many rows look "mismatched"; the zone column and tooltip must make the zone visible.
   - ExifTool is Perl-based and slow to start; `-stay_open` batches calls (WRT-2).
+  - `nom-exif` 3.8.0 brings `chrono` into the dependency tree; Retime code uses `jiff` only (RTM-D20), and the licenses of both appear in `THIRD_PARTY_NOTICES.md` at Phase 6.
+  - The ExifTool read costs 2.1 ms per file (2 000 GIFs in 4.2 s), so a folder of 10 000 files in GIF, BMP, AVI, MKV or other fallback formats spends about 21 s reading; the window needs the read progress and cancel (JOB-3).
+  - The `nom-exif` failure on an M4V or M4A whose `moov` ExifTool moved in front of `mdat` (READ-1) was not reproduced with a hand-built file; the native scanner reads either layout, and a file made by ExifTool is a Phase 3 round-trip case.
+  - The year bound reads the system clock in UTC; a machine with a wrong clock moves it (RTM-D22).
+  - `scripts/check.ps1` needs `-ExecutionPolicy Bypass` where the machine policy blocks scripts, and the ExifTool tests need `vendor/exiftool/exiftool.exe`, which the script fetches.
 
 ## Spikes
 

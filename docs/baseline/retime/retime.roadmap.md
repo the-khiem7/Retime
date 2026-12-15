@@ -4,26 +4,25 @@ pack: "retime"
 document: "roadmap"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "d4f6c8d"
+code_ref: "0b68d20"
 ---
 
 # Retime - roadmap
 
-Status of every phase: not started, except the spike parts that are done. No product code is implemented. Requirement IDs refer to `retime.introduction.md`; reasons live in `retime.hallucination.md`.
+Phase 0, Phase 1 and Phase 2 are implemented and meet their gates (evidence below). Phase 3 to Phase 7 are not started. Requirement IDs refer to `retime.introduction.md`; reasons live in `retime.hallucination.md`; modules live in `retime.sourcecode.md`.
 
 ## Phase table
 
 | Phase | Name | Depends on | Status |
 |---|---|---|---|
-| Phase 0 | Workspace skeleton and tooling | - | not started (Spike S2 and the fetch script done) |
-| Phase 1 | Detection core and tests | Phase 0 | not started (Spike S3 pattern part done) |
-| Phase 2 | Metadata read and plan | Phase 1 | not started (Spike S3 time-zone part done) |
-| Phase 3 | Writers, journal and undo | Phase 2 | not started (Spike S1 done) |
-| Phase 4 | Slint GUI | Phase 3 | not started |
-| Phase 5 | CLI | Phase 3 | not started |
+| Phase 0 | Workspace skeleton and tooling | - | done |
+| Phase 1 | Detection core and tests | Phase 0 | done |
+| Phase 2 | Metadata read and plan | Phase 1 | done |
+| Phase 3 | Writers, journal and undo | Phase 2 | not started (Spike S1 done; `apply`, `journal` and `verify` are typed placeholders) |
+| Phase 4 | Slint GUI | Phase 3 | not started (a window with the version and the Slint attribution builds) |
+| Phase 5 | CLI | Phase 3 | not started (`--version` and `--help` work) |
 | Phase 6 | Packaging | Phase 4, Phase 5 | not started |
 | Phase 7 | MSI installer (later) | Phase 6 | not started |
-
 ## Spikes
 
 The prototypes under `spikes/` (`s1-engine`, `s2-slint-table`, `s3-patterns-time`) stay as reference. They are standalone cargo projects and are not workspace members of the product workspace. Cleanup note: do not add them to the workspace, do not delete them when the product crates start; remove or archive them only after Phase 6, once the product tests cover what they measure. Their raw results stay under each `results/` folder.
@@ -36,22 +35,24 @@ The prototypes under `spikes/` (`s1-engine`, `s2-slint-table`, `s3-patterns-time
 
 ## Phase 0: Workspace skeleton and tooling
 
-- Scope: Cargo workspace with `retime-core`, `retime-app`, `retime-cli`; pinned toolchain; `cargo fmt`, `cargo clippy`, `cargo test` wired to one script; ExifTool fetch script (`scripts/fetch-exiftool.ps1`, done in the spikes: mirror fallback, SHA-256, rename to `exiftool.exe`) into `vendor/`; synthetic fixture generator skeleton; crate versions pinned as listed in `retime.sourcecode.md`.
-- Done: Spike S2 (Slint 1.19.1 large table and background progress) as a throw-away prototype; evidence `docs/spikes/S2-slint-table.md`. The fetch script printed `13.68` from `-ver` and a second run changed nothing (Spike S1).
+- Scope: Cargo workspace with `retime-core`, `retime-app`, `retime-cli` and the dev crate `retime-fixtures`; pinned toolchain; `cargo fmt`, `cargo clippy`, `cargo test` wired to one script; ExifTool fetch script (`scripts/fetch-exiftool.ps1`, mirror fallback, SHA-256, rename to `exiftool.exe`) into `vendor/`; synthetic fixture generator; crate versions pinned as listed in `retime.sourcecode.md`.
+- Status: done. `rust-toolchain.toml` pins 1.100.1; `[workspace.lints]` deny `unsafe_code`, `unwrap_used`, `dbg_macro` and `todo`; `scripts/check.ps1` runs `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace` and fetches ExifTool first when `vendor/exiftool/exiftool.exe` is missing; `spikes/` stays out of the workspace (`exclude = ["spikes"]`). `retime.exe` opens a Slint window titled Retime that shows the version and the `AboutSlint` attribution (the process answered with a responding window); `retime-cli --version` prints `retime-cli 0.1.0` and `--help` prints usage. `retime-fixtures` builds 20 files in pure Rust (JPEG, PNG, TIFF, WebP, GIF, BMP, MP4, MOV, 3GP, M4V, M4A, MP3, FLAC, OGG, WAV, AAC, AVI, MKV, MPEG), each under 50 KB, and `gen-fixtures` writes them to `tests/fixtures/generated/corpus/` (git-ignored); ExifTool 13.68 read the dates of every generated file that carries one (it reports a format error for the MPEG stub).
 - Gate: `cargo build --workspace` and `cargo test --workspace` pass on a clean checkout; the fetch script downloads ExifTool 13.68, verifies the hash and `exiftool -ver` prints 13.68.
+- Gate evidence: a fresh `git clone` of the repository, then `scripts/fetch-exiftool.ps1`: the main-site URL answered 404, the SourceForge mirror was used, `SHA-256 verified: 5A8826D52ECBF52147AD97326B00B35E00168B83FA068931F11BE3984295B7BF`, `OK: vendor/exiftool/exiftool.exe reports 13.68`; a second run printed `ExifTool 13.68 already present at vendor/exiftool/exiftool.exe`; in that clone `cargo build --workspace` finished and `cargo test --workspace` passed 107 tests, 0 failed. `scripts/check.ps1` ended with `All checks passed.`
 
 ## Phase 1: Detection core and tests
 
-- Scope: `kinds`, `patterns`, `detect`, `time` basics (`jiff` only); all 17 patterns with `(?i-u:` literals; strict calendar validation; specificity rule with the position tie-break; date-only class; unit tests for every example of DET-15 and DET-16 and for the 121 cases of Spike S3.
-- Done: Spike S3 pattern part, 121 of 121 cases pass with the fixed table, 17 of 17 distinct bodies, 0 boundary violations, 9.55 us per name.
+- Scope: `kinds`, `patterns`, `detect`, `time` basics (`jiff` only); all 17 patterns with `(?i-u:` literals; strict calendar validation; specificity rule with the position tie-break; date-only class; custom pattern compile and live test API; unit tests for every example of DET-15 and DET-16 and for the 121 cases of Spike S3.
+- Status: done. `crates/retime-core/tests/detect_cases.rs` holds the 121 cases of Spike S3 verbatim (group, name, expected text, expected winner) plus rule tests. Release-build throughput on a mix of six names: 120 000 names in 423 ms, 3.53 us per name (Spike S3: 9.55 us on its prototype).
 - Gate: every example in DET-15 and DET-16 passes as a `cargo test`; the 121 cases of Spike S3 pass; a test shows that no two patterns have identical bodies; the year range is 1970 to the current year plus 1 (RTM-D22).
+- Gate evidence: `the_table_has_121_cases` and `all_121_cases_pass` pass (0 mismatches of 121; the examples of DET-15 and DET-16 are rows of that table); `there_are_17_built_in_patterns_with_distinct_ids_and_bodies` passes; `no_candidate_starts_or_ends_inside_a_digit_run` checks every candidate of the 121 names (0 boundary violations); `year_range_is_1970_to_current_year_plus_one` passes with 1970 valid, 1969 `OutOfRange`, the current year plus 1 valid, plus 2 `OutOfRange`, year 0000 `InvalidDate`; `year_range_follows_the_context`, `epoch_range_starts_at_one_billion_seconds_and_ends_with_the_newest_year`, `adjacent_tokens_sharing_a_boundary_are_both_found`, `custom_pattern_beats_a_built_in_with_the_same_span` and `custom_pattern_live_test_reports_date_or_reason_per_sample` cover the stepping rule, the epoch range and the custom pattern API. The time module has 15 unit tests (gap and fold on Berlin, New York and Lord Howe, offsets, formats).
 
 ## Phase 2: Metadata read and plan
 
-- Scope: `scan` with error collection and the hidden flag, `read` (`nom-exif`, native QuickTime scanner, ExifTool batch fallback for the gaps of READ-1), `plan` with selection rules (SEL-1 to SEL-6) and bogus-date rules; time zone and DST rules (RTM-D21).
-- Done: Spike S3 time-zone part (`jiff` 1.1.1 chosen, gap and fold rule confirmed on Berlin, New York and Lord Howe); Spike S1 engine comparison finished before Phase 3 starts (matrix in `retime.introduction.md`).
+- Scope: `scan` with error collection and the hidden flag, `read` (`nom-exif`, `lofty`, native QuickTime scanner, ExifTool batch fallback for the gaps of READ-1), `plan` with selection rules (SEL-1 to SEL-6) and bogus-date rules; time zone and DST rules (RTM-D21); the shared `pipeline::plan_folder` call; typed placeholders `apply`, `journal` and `verify` that return `NotImplemented`.
+- Status: done. 107 tests in the workspace: `retime-core` unit 31, `detect_cases` 13, `scan` 14, `read` 16, `plan` 22, `stubs` 3; `retime-fixtures` 6; `retime-cli` 2. Release-build measurements on generated files: scan of 6 000 files 5.8 ms; `nom-exif` read of 2 000 JPEGs 166 ms; native QuickTime read of 2 000 MP4 files 178 ms; ExifTool batch read of 2 000 GIFs 4.2 s (2.1 ms per file, 200 paths per command); `plan_folder` on those 6 000 files 4.66 s, almost all of it the ExifTool batch. Long paths (over 260 characters), Vietnamese names in NFC and NFD, hidden attribute, dot names and an access-denied folder are covered by tests.
 - Gate: plan tests on synthetic fixtures cover missing, bogus, equal and differing metadata dates and hidden rows; scan errors are reported; fold and gap rows carry a warning; the read fallback is tested for each gap of READ-1.
-
+- Gate evidence: `the_chain_plans_missing_bogus_equal_and_differing_dates_and_hidden_rows` runs scan, detect, read and plan on 14 generated files (counts 14 rows, 1 NoMatch, 6 selected); the rule tests `missing_date_is_ready_and_selected`, `bogus_dates_are_selected_like_missing_ones`, `a_copy_stamp_near_the_file_times_is_bogus_only_when_far_from_the_name_date` (120 s and 121 s, 1 day and 1 day plus 1 s), `valid_different_date_is_flagged_and_not_selected`, `equality_has_zero_tolerance_and_fractions_are_truncated_before_the_row`, `hidden_rows_are_never_preselected_but_can_be_selected`, `date_only_keeps_the_metadata_time_on_the_same_day`, `selection_commands_follow_sel_4` and `summary_counts_follow_prv_4` pass; scan errors: `enumeration_errors_are_collected_not_swallowed` and `scan_errors_travel_into_the_plan` (one `AccessDenied` entry for a folder that denies listing); fold and gap: `gap_and_fold_rows_carry_a_warning` (Berlin `2025-03-30 02:30` becomes `03:30`, `2025-10-26 02:30` keeps the earlier +02:00 instant 1761438600). Read fallback per gap of READ-1: version 1 `mvhd` read as 1904 by `nom-exif` and read correctly by the native scanner (`the_native_scanner_corrects_the_version_1_mvhd_gap_of_nom_exif`, `quicktime_files_read_raw_header_seconds_without_exiftool`); JPEG with XMP and no EXIF falls to ExifTool after `nom-exif` fails (`jpeg_with_xmp_and_no_exif_falls_back_to_exiftool`, attempts `[NomExif, ExifTool]`); GIF, BMP, AVI, MKV, WEBM, MPG and AAC go to the ExifTool batch (`formats_with_no_native_reader_go_to_the_exiftool_batch`); MP3, FLAC, OGG, WAV and M4A are read by `lofty` (`audio_files_read_their_tag_date_with_lofty`); a damaged atom tree is refused by the scanner and handed on (`a_damaged_atom_tree_is_not_read_natively_and_goes_to_exiftool`); a batch of 450 files crosses the 200-path chunk size in order (`the_batch_read_handles_more_than_one_chunk_in_order`); Vietnamese NFC and NFD names and a path over 260 characters are read through the ExifTool argument stream (`exiftool_reads_vietnamese_names_in_nfc_and_nfd_and_paths_over_260_characters`). The `nom-exif` failure on an M4V or M4A whose `moov` ExifTool moved in front of `mdat` was not reproduced with a hand-built file; the scanner reads `moov` first and `moov` last (`quicktime_files_read_raw_header_seconds_without_exiftool`).
 ## Phase 3: Writers, journal and undo
 
 - Scope: `engine::exiftool` with one `-stay_open` session per run, one command per file, `-echo4` end marker and a per-command timeout (images only); `engine::qt` native patch (MP4, MOV, 3GP, M4V, M4A; `Keys:CreationDate` by shape match); `engine::audio` with `lofty` (WAV through the explicit RIFF INFO tag); `filetimes` through an attribute-only handle; `apply` pipeline (temp, verify, replace, `_original` option, file times last); `journal` with recovery and undo; background job with progress and cancel.
@@ -86,7 +87,7 @@ The prototypes under `spikes/` (`s1-engine`, `s2-slint-table`, `s3-patterns-time
 
 ## Final evidence
 
-Spike reports `docs/spikes/S1-write-engines.md`, `docs/spikes/S2-slint-table.md` and `docs/spikes/S3-patterns-time.md`; raw results under `spikes/*/results/`. No product evidence yet.
+Spike reports `docs/spikes/S1-write-engines.md`, `docs/spikes/S2-slint-table.md` and `docs/spikes/S3-patterns-time.md`; raw results under `spikes/*/results/`. Product evidence for Phase 0 to Phase 2 is in the gate evidence lines above; final evidence for the product comes after Phase 6.
 
 ## Risks
 
@@ -94,4 +95,4 @@ See the Risks and Spikes sections of `retime.hallucination.md`.
 
 ## Next action
 
-Phase 0: create the Cargo workspace with the three crates (leave `spikes/` out of the workspace), pin the crate versions of `retime.sourcecode.md`, run `cargo build --workspace`, then move the fetch script into the build and test flow.
+Phase 3: build `engine::qt` write (the in-place patch on top of the atom walker in `engine/qt.rs`), the image writes through the existing `engine::exiftool::Session` (it already takes any argument list and returns the command status), `engine::audio`, `filetimes`, the `apply` pipeline behind the `apply::apply` signature, the journal behind `journal::undo` and `journal::recover`, and `verify::verify_file`; then the Phase 3 gate.

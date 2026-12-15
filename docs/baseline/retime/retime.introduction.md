@@ -4,14 +4,14 @@ pack: "retime"
 document: "introduction"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "d4f6c8d"
+code_ref: "0b68d20"
 ---
 
 # Retime - introduction and requirements
 
 ## Current truth
 
-Retime is a product in definition. The repository holds a README, a `.gitignore`, the ExifTool fetch script, this pack, the spike reports under `docs/spikes/` and the spike prototypes under `spikes/` (reference only, not workspace members); no product code exists yet. The three spikes (write engines, Slint table, patterns and time) are finished and their results are folded into the requirements below. Every requirement below is planned, not implemented. Decisions and their reasons live in `retime.hallucination.md`; phases and gates live in `retime.roadmap.md`; module layout lives in `retime.sourcecode.md`.
+Retime is a product in development. The repository holds a Cargo workspace (`crates/retime-core`, `retime-app`, `retime-cli`, `retime-fixtures`), the ExifTool fetch script, the check script, this pack, the spike reports under `docs/spikes/` and the spike prototypes under `spikes/` (reference only, not workspace members). The three spikes (write engines, Slint table, patterns and time) are finished and their results are folded into the requirements below. Implemented and tested: platform and scan rules (PLT-5 for scan and read, SCN-1 to SCN-9), detection (DET-1 to DET-9, DET-12 to DET-16; DET-11 as trace events), the selection and status rules of the plan (SEL-1 to SEL-6, PRV-2, PRV-4 and PRV-5 as core data, DET-13), reading (READ-1, SEL-5), the time zone rules (TZ-1, TZ-4 to TZ-6 in `time`) and the test rules TST-1, TST-2 and TST-4 for read and scan. Every other requirement is planned, not implemented: writing (WRT, SAF, JOB), the window (PRV table, SEL-4 buttons), reports, the command line, packaging. Decisions and their reasons live in `retime.hallucination.md`; phases and gates live in `retime.roadmap.md`; module layout lives in `retime.sourcecode.md`.
 
 ## Product intent
 
@@ -224,7 +224,7 @@ Reading uses `nom-exif` and `lofty` first and the ExifTool batch read as the fal
 ### Testing
 
 - **TST-1** Fixtures are synthetic: tiny JPEG, PNG, HEIC, MP4, MOV, MP3 and FLAC files with known metadata, generated at test time or stored under `tests/fixtures/`. No personal media is ever used.
-- **TST-2** The pattern table of DET has a `cargo test` case for every example and every rule of DET-15 and DET-16. The 121 cases of Spike S3 (`spikes/s3-patterns-time/src/bin/patterns.rs` holds them) are the source for the unit tests; all 121 pass with the `(?i-u:` table.
+- **TST-2** The pattern table of DET has a `cargo test` case for every example and every rule of DET-15 and DET-16. The 121 cases of Spike S3 (`spikes/s3-patterns-time/src/bin/patterns.rs` holds them) are the source for the unit tests; all 121 pass with the `(?i-u:` table and live in `crates/retime-core/tests/detect_cases.rs`.
 - **TST-3** Writers have round-trip tests: write, read back, undo, read back again.
 - **TST-4** Tests cover Vietnamese file names (NFC and NFD) and a path longer than 260 characters (PLT-5), for standard file calls and for ExifTool with an argument file.
 - **TST-5** The HEIC row of the capability matrix is also checked on a file produced by a real encoder, because the spike fixture is a minimal container.
