@@ -4,8 +4,7 @@
 .DESCRIPTION
   Fetches ExifTool into vendor/ first when it is missing (the read fallback tests need it).
   Exits non-zero on the first failing step.
-  Run it with `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` on a machine
-  whose execution policy blocks scripts.
+  On a machine whose execution policy blocks scripts, start it with `-ExecutionPolicy Bypass`.
 #>
 [CmdletBinding()]
 param(
