@@ -1,0 +1,393 @@
+{
+  "jobs": [
+    {
+      "callback_max_ms": 0.07,
+      "callback_total_ms": 5.3,
+      "feed": "Poll",
+      "frames": {
+        "fps": 60.4,
+        "frame_interval_ms": {
+          "count": 722,
+          "max": 45.113,
+          "mean": 16.567,
+          "p50": 16.332,
+          "p95": 19.33,
+          "p99": 21.328
+        },
+        "frames": 723,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 723,
+          "max": 7.332,
+          "mean": 2.711,
+          "p50": 2.666,
+          "p95": 4.099,
+          "p99": 5.077
+        },
+        "wall_ms": 11965.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 2.4183999999999997,
+        "filter_snapshot_ms": 47.567499999999995,
+        "op_wall_ms": 51.0493,
+        "reset_model_ms": 0.5398000000000001
+      },
+      "private_mb_after": 146.4,
+      "private_mb_before": 153.3,
+      "rows": 10000,
+      "rows_per_s": 836.0,
+      "ui_callbacks": 234,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 1025,
+        "max": 51.042,
+        "mean": 1.674,
+        "p50": 0.382,
+        "p95": 11.429,
+        "p99": 18.639
+      },
+      "wall_ms": 11965.0
+    },
+    {
+      "callback_max_ms": 0.6,
+      "callback_total_ms": 6.7,
+      "feed": "Invoke",
+      "frames": {
+        "fps": 60.2,
+        "frame_interval_ms": {
+          "count": 721,
+          "max": 52.308,
+          "mean": 16.613,
+          "p50": 16.291,
+          "p95": 19.68,
+          "p99": 24.155
+        },
+        "frames": 722,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 722,
+          "max": 5.823,
+          "mean": 2.902,
+          "p50": 2.799,
+          "p95": 4.108,
+          "p99": 5.242
+        },
+        "wall_ms": 11985.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 2.5152,
+        "filter_snapshot_ms": 52.650099999999995,
+        "op_wall_ms": 56.536,
+        "reset_model_ms": 0.757
+      },
+      "private_mb_after": 147.0,
+      "private_mb_before": 146.4,
+      "rows": 10000,
+      "rows_per_s": 834.0,
+      "ui_callbacks": 237,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 1027,
+        "max": 47.114,
+        "mean": 1.66,
+        "p50": 0.419,
+        "p95": 7.673,
+        "p99": 18.59
+      },
+      "wall_ms": 11985.0
+    },
+    {
+      "callback_max_ms": 0.2,
+      "callback_total_ms": 6.5,
+      "feed": "Poll",
+      "frames": {
+        "fps": 60.3,
+        "frame_interval_ms": {
+          "count": 719,
+          "max": 39.164,
+          "mean": 16.604,
+          "p50": 16.299,
+          "p95": 19.63,
+          "p99": 20.958
+        },
+        "frames": 720,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 720,
+          "max": 6.982,
+          "mean": 3.084,
+          "p50": 2.982,
+          "p95": 4.683,
+          "p99": 5.617
+        },
+        "wall_ms": 11943.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 2.6641,
+        "filter_snapshot_ms": 37.8819,
+        "op_wall_ms": 41.8792,
+        "reset_model_ms": 0.8311
+      },
+      "private_mb_after": 147.2,
+      "private_mb_before": 147.0,
+      "rows": 10000,
+      "rows_per_s": 837.0,
+      "ui_callbacks": 230,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 1005,
+        "max": 32.608,
+        "mean": 1.878,
+        "p50": 0.405,
+        "p95": 12.473,
+        "p99": 17.994
+      },
+      "wall_ms": 11943.0
+    },
+    {
+      "callback_max_ms": 0.11,
+      "callback_total_ms": 6.0,
+      "feed": "Invoke",
+      "frames": {
+        "fps": 60.3,
+        "frame_interval_ms": {
+          "count": 710,
+          "max": 52.244,
+          "mean": 16.585,
+          "p50": 16.292,
+          "p95": 19.758,
+          "p99": 21.739
+        },
+        "frames": 711,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 711,
+          "max": 5.667,
+          "mean": 2.961,
+          "p50": 2.927,
+          "p95": 4.147,
+          "p99": 4.838
+        },
+        "wall_ms": 11787.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 2.2385,
+        "filter_snapshot_ms": 49.8399,
+        "op_wall_ms": 53.0802,
+        "reset_model_ms": 0.4732
+      },
+      "private_mb_after": 147.2,
+      "private_mb_before": 147.2,
+      "rows": 10000,
+      "rows_per_s": 848.0,
+      "ui_callbacks": 233,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 1001,
+        "max": 44.145,
+        "mean": 1.766,
+        "p50": 0.394,
+        "p95": 12.033,
+        "p99": 18.147
+      },
+      "wall_ms": 11787.0
+    },
+    {
+      "callback_max_ms": 0.09,
+      "callback_total_ms": 6.0,
+      "feed": "Poll",
+      "frames": {
+        "fps": 60.3,
+        "frame_interval_ms": {
+          "count": 716,
+          "max": 41.148,
+          "mean": 16.576,
+          "p50": 16.306,
+          "p95": 19.492,
+          "p99": 21.618
+        },
+        "frames": 717,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 717,
+          "max": 5.943,
+          "mean": 2.899,
+          "p50": 2.855,
+          "p95": 4.137,
+          "p99": 4.755
+        },
+        "wall_ms": 11884.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 2.5518,
+        "filter_snapshot_ms": 40.8315,
+        "op_wall_ms": 44.5827,
+        "reset_model_ms": 0.6716
+      },
+      "private_mb_after": 147.1,
+      "private_mb_before": 147.2,
+      "rows": 10000,
+      "rows_per_s": 841.0,
+      "ui_callbacks": 230,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 1014,
+        "max": 41.911,
+        "mean": 1.719,
+        "p50": 0.384,
+        "p95": 11.48,
+        "p99": 18.454
+      },
+      "wall_ms": 11884.0
+    },
+    {
+      "callback_max_ms": 0.11,
+      "callback_total_ms": 7.4,
+      "feed": "Invoke",
+      "frames": {
+        "fps": 60.1,
+        "frame_interval_ms": {
+          "count": 747,
+          "max": 47.316,
+          "mean": 16.645,
+          "p50": 16.327,
+          "p95": 19.572,
+          "p99": 22.277
+        },
+        "frames": 748,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 748,
+          "max": 8.126,
+          "mean": 3.177,
+          "p50": 3.05,
+          "p95": 4.823,
+          "p99": 6.237
+        },
+        "wall_ms": 12445.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 1.8556,
+        "filter_snapshot_ms": 46.204299999999996,
+        "op_wall_ms": 49.104299999999995,
+        "reset_model_ms": 0.5675
+      },
+      "private_mb_after": 147.1,
+      "private_mb_before": 147.1,
+      "rows": 10000,
+      "rows_per_s": 804.0,
+      "ui_callbacks": 246,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 1041,
+        "max": 40.526,
+        "mean": 1.948,
+        "p50": 0.418,
+        "p95": 12.816,
+        "p99": 17.894
+      },
+      "wall_ms": 12445.0
+    },
+    {
+      "callback_max_ms": 1.98,
+      "callback_total_ms": 10.7,
+      "feed": "Poll",
+      "frames": {
+        "fps": 59.8,
+        "frame_interval_ms": {
+          "count": 783,
+          "max": 49.787,
+          "mean": 16.727,
+          "p50": 16.324,
+          "p95": 20.002,
+          "p99": 22.734
+        },
+        "frames": 784,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 784,
+          "max": 9.867,
+          "mean": 3.243,
+          "p50": 3.117,
+          "p95": 4.774,
+          "p99": 6.089
+        },
+        "wall_ms": 13111.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 5.0508999999999995,
+        "filter_snapshot_ms": 50.5394,
+        "op_wall_ms": 57.3739,
+        "reset_model_ms": 0.6843
+      },
+      "private_mb_after": 147.1,
+      "private_mb_before": 147.1,
+      "rows": 10000,
+      "rows_per_s": 763.0,
+      "ui_callbacks": 254,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 1094,
+        "max": 48.875,
+        "mean": 1.981,
+        "p50": 0.425,
+        "p95": 12.048,
+        "p99": 18.208
+      },
+      "wall_ms": 13111.0
+    },
+    {
+      "callback_max_ms": 0.33,
+      "callback_total_ms": 7.7,
+      "feed": "Invoke",
+      "frames": {
+        "fps": 58.8,
+        "frame_interval_ms": {
+          "count": 700,
+          "max": 53.241,
+          "mean": 16.998,
+          "p50": 16.317,
+          "p95": 20.438,
+          "p99": 37.9
+        },
+        "frames": 701,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 701,
+          "max": 7.121,
+          "mean": 3.259,
+          "p50": 3.161,
+          "p95": 4.67,
+          "p99": 5.626
+        },
+        "wall_ms": 11918.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 4.1548,
+        "filter_snapshot_ms": 37.541199999999996,
+        "op_wall_ms": 42.9506,
+        "reset_model_ms": 0.7035
+      },
+      "private_mb_after": 147.1,
+      "private_mb_before": 147.1,
+      "rows": 10000,
+      "rows_per_s": 839.0,
+      "ui_callbacks": 235,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 979,
+        "max": 45.567,
+        "mean": 2.173,
+        "p50": 0.414,
+        "p95": 14.247,
+        "p99": 31.346
+      },
+      "wall_ms": 11918.0
+    }
+  ],
+  "mem_idle": {
+    "peak_working_set_mb": 129.2,
+    "private_mb": 130.1,
+    "working_set_mb": 129.2
+  },
+  "renderer": "femtovg",
+  "rows": 50000,
+  "startup": {
+    "event_loop_first_tick_ms": 487.3748,
+    "first_frame_ms": 436.84159999999997,
+    "show_returned_ms": 99.02229999999999
+  },
+  "table": "custom"
+}

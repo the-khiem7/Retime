@@ -1,0 +1,88 @@
+{
+  "generate_ms": 95.08999999999999,
+  "memory": {
+    "peak_working_set_mb": 35.6,
+    "private_mb": 30.5,
+    "working_set_mb": 35.6
+  },
+  "model_ops": [
+    {
+      "first_row_ok": true,
+      "ms": 9.3611,
+      "op": "FilterModel contains 'img'",
+      "rows": 16721
+    },
+    {
+      "first_row_ok": true,
+      "ms": 11.245,
+      "op": "FilterModel contains 'img_2022'",
+      "rows": 753
+    },
+    {
+      "first_row_ok": false,
+      "ms": 9.1852,
+      "op": "FilterModel contains 'zzz'",
+      "rows": 0
+    },
+    {
+      "ms": 138.8534,
+      "op": "SortModel by name (build + first row)"
+    },
+    {
+      "ms": 82.2482,
+      "op": "SortModel by delta text (build + first row)"
+    },
+    {
+      "ms": 45.9959,
+      "op": "Filter('img') + Sort(name) chained",
+      "rows": 16721
+    },
+    {
+      "ms": 1.866,
+      "op": "50 row updates under Filter+Sort chain, then read"
+    },
+    {
+      "ms": 4.4444,
+      "op": "custom index model: filter 'img'",
+      "rows": 16721
+    },
+    {
+      "ms": 2.4602999999999997,
+      "op": "custom index model: filter 'img_2022'",
+      "rows": 753
+    },
+    {
+      "ms": 0.27290000000000003,
+      "op": "custom index model: mismatched only",
+      "rows": 24846
+    },
+    {
+      "ms": 20.920399999999997,
+      "op": "custom index model: sort name",
+      "rows": 50000
+    },
+    {
+      "ms": 5.6536,
+      "op": "custom index model: sort delta",
+      "rows": 50000
+    },
+    {
+      "ms": 5.3706,
+      "op": "custom index model: sort name date",
+      "rows": 50000
+    },
+    {
+      "ms": 10.1149,
+      "op": "custom index model: filter 'img' + sort name",
+      "rows": 16721
+    },
+    {
+      "ms": 0.12029999999999999,
+      "op": "custom index model: no filter, no sort",
+      "rows": 50000
+    }
+  ],
+  "rowdata_private_mb_delta": 21.6,
+  "vecmodel_build_ms": 15.4652,
+  "vecmodel_private_mb_delta": 5.199999999999999
+}

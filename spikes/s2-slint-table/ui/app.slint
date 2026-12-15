@@ -1,0 +1,206 @@
+import { StandardTableView, ListView, Button, CheckBox, LineEdit, ProgressIndicator, AboutSlint, Palette } from "std-widgets.slint";
+
+export struct Row {
+    name: string,
+    pattern: string,
+    name-date: string,
+    meta-date: string,
+    delta: string,
+    status: string,
+    selected: bool,
+}
+
+component HeaderCell inherits Rectangle {
+    in property <string> title;
+    in property <int> order; // 0 none, 1 ascending, 2 descending
+    callback clicked;
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    background: ta.has-hover ? Palette.alternate-background : transparent;
+    Text {
+        x: 6px;
+        width: parent.width - 8px;
+        vertical-alignment: center;
+        overflow: elide;
+        font-weight: 600;
+        text: root.title + (root.order == 1 ? " \u{25B2}" : root.order == 2 ? " \u{25BC}" : "");
+    }
+}
+
+component Cell inherits Text {
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component DataRow inherits Rectangle {
+    in property <Row> r;
+    in property <bool> even;
+    callback toggled(bool);
+    height: 28px;
+    background: even ? Palette.alternate-background : transparent;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 6px;
+        spacing: 6px;
+        CheckBox {
+            width: 28px;
+            checked: root.r.selected;
+            toggled => { root.toggled(self.checked); }
+        }
+        Cell { horizontal-stretch: 1; min-width: 80px; text: root.r.name; }
+        Cell { width: 150px; text: root.r.pattern; }
+        Cell { width: 150px; text: root.r.name-date; }
+        Cell { width: 150px; text: root.r.meta-date; }
+        Cell { width: 100px; text: root.r.delta; }
+        Cell { width: 80px; text: root.r.status; }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "S2 table spike";
+    preferred-width: 1180px;
+    preferred-height: 720px;
+    min-width: 900px;
+    min-height: 400px;
+
+    in property <bool> use-standard: false;
+    in property <[Row]> rows;
+    in property <[[StandardListViewItem]]> std-rows;
+    in-out property <string> folder-text: "(no folder)";
+    in property <string> count-text;
+    in property <string> drop-text;
+    in property <bool> busy;
+    in property <float> progress;
+    in property <string> job-text;
+    in property <int> sort-col: -1;
+    in property <bool> sort-asc: true;
+    in-out property <length> table-y;
+    in-out property <length> table-h;
+
+    callback choose-folder();
+    callback load-rows(int);
+    callback sort-by(int, bool);
+    callback filter-changed(string, bool);
+    callback select-all(bool);
+    callback toggle-row(int, bool);
+    callback flip-row(int);
+    callback start-job();
+    callback cancel-job();
+    callback drop-seen(string);
+
+    function order-of(col: int) -> int {
+        root.sort-col != col ? 0 : (root.sort-asc ? 1 : 2)
+    }
+
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+
+        HorizontalLayout {
+            spacing: 6px;
+            Button { text: "Choose folder..."; clicked => { root.choose-folder(); } }
+            Text { text: root.folder-text; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Button { text: "Load 50 000"; clicked => { root.load-rows(50000); } }
+            Button { text: "Load 10 000"; clicked => { root.load-rows(10000); } }
+            Button { text: "About"; clicked => { about.show(); } }
+        }
+
+        HorizontalLayout {
+            spacing: 6px;
+            filter := LineEdit {
+                placeholder-text: "Filter by name";
+                horizontal-stretch: 1;
+                edited(t) => { root.filter-changed(t, mismatched.checked); }
+            }
+            mismatched := CheckBox {
+                text: "Mismatched only";
+                toggled => { root.filter-changed(filter.text, self.checked); }
+            }
+            Button { text: "Select all"; clicked => { root.select-all(true); } }
+            Button { text: "Select none"; clicked => { root.select-all(false); } }
+        }
+
+        DropArea {
+            vertical-stretch: 1;
+            can-drop(e) => { root.drop-seen("can-drop"); DragAction.copy }
+            dropped(e) => { root.drop-seen("dropped"); DragAction.copy }
+
+            Rectangle {
+                if !root.use-standard: VerticalLayout {
+                    Rectangle {
+                        height: 32px;
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 6px;
+                            spacing: 6px;
+                            Rectangle { width: 28px; }
+                            HeaderCell { horizontal-stretch: 1; min-width: 80px; title: "Name"; order: root.order-of(1); clicked => { root.sort-by(1, root.order-of(1) != 1); } }
+                            HeaderCell { width: 150px; title: "Pattern"; order: root.order-of(2); clicked => { root.sort-by(2, root.order-of(2) != 1); } }
+                            HeaderCell { width: 150px; title: "Name date"; order: root.order-of(3); clicked => { root.sort-by(3, root.order-of(3) != 1); } }
+                            HeaderCell { width: 150px; title: "Metadata date"; order: root.order-of(4); clicked => { root.sort-by(4, root.order-of(4) != 1); } }
+                            HeaderCell { width: 100px; title: "Delta"; order: root.order-of(5); clicked => { root.sort-by(5, root.order-of(5) != 1); } }
+                            HeaderCell { width: 80px; title: "Status"; order: root.order-of(6); clicked => { root.sort-by(6, root.order-of(6) != 1); } }
+                        }
+                    }
+                    ListView {
+                        content-y <=> root.table-y;
+                        content-height <=> root.table-h;
+                        for r[i] in root.rows: DataRow {
+                            r: r;
+                            even: mod(i, 2) == 0;
+                            toggled(c) => { root.toggle-row(i, c); }
+                        }
+                    }
+                }
+                if root.use-standard: StandardTableView {
+                    content-y <=> root.table-y;
+                    content-height <=> root.table-h;
+                    columns: [
+                        { title: "\u{2713}", min-width: 36px, width: 36px },
+                        { title: "Name", min-width: 120px, horizontal-stretch: 1 },
+                        { title: "Pattern", min-width: 120px, width: 150px },
+                        { title: "Name date", min-width: 120px, width: 150px },
+                        { title: "Metadata date", min-width: 120px, width: 150px },
+                        { title: "Delta", min-width: 80px, width: 100px },
+                        { title: "Status", min-width: 60px, width: 80px },
+                    ];
+                    rows: root.std-rows;
+                    sort-ascending(c) => { root.sort-by(c, true); }
+                    sort-descending(c) => { root.sort-by(c, false); }
+                    row-pointer-event(row, e, pos) => {
+                        if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && pos.x < 44px) {
+                            root.flip-row(row);
+                        }
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 6px;
+            Button { text: "Start job"; enabled: !root.busy; clicked => { root.start-job(); } }
+            Button { text: "Cancel"; enabled: root.busy; clicked => { root.cancel-job(); } }
+            ProgressIndicator { progress: root.progress; horizontal-stretch: 1; }
+            Text { text: root.job-text; vertical-alignment: center; min-width: 220px; }
+        }
+
+        HorizontalLayout {
+            Text { text: root.count-text; horizontal-stretch: 1; }
+            Text { text: root.drop-text; }
+        }
+    }
+
+    about := PopupWindow {
+        x: 100px;
+        y: 80px;
+        width: 320px;
+        height: 150px;
+        Rectangle {
+            background: Palette.background;
+            border-width: 1px;
+            border-color: Palette.border;
+            AboutSlint { }
+        }
+    }
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "renderer": "femtovg",
+    "table": "custom",
+    "window_ms_all": "371,36,50,35,44",
+    "window_ms_median": 44.0,
+    "ext_idle_ws_mb": 127.5,
+    "ext_idle_private_mb": 128.9,
+    "bench_json": true,
+    "exe_bytes": 10988544
+  },
+  {
+    "renderer": "femtovg",
+    "table": "standard",
+    "window_ms_all": "48,37,44,37,37",
+    "window_ms_median": 37.0,
+    "ext_idle_ws_mb": 128.0,
+    "ext_idle_private_mb": 129.1,
+    "bench_json": true,
+    "exe_bytes": 10988544
+  },
+  {
+    "renderer": "software",
+    "table": "custom",
+    "window_ms_all": "1203,30,37,61,59",
+    "window_ms_median": 59.0,
+    "ext_idle_ws_mb": 21.6,
+    "ext_idle_private_mb": 7.7,
+    "bench_json": true,
+    "exe_bytes": 11389952
+  },
+  {
+    "renderer": "software",
+    "table": "standard",
+    "window_ms_all": "44,50,38,41,80",
+    "window_ms_median": 44.0,
+    "ext_idle_ws_mb": 22.0,
+    "ext_idle_private_mb": 7.8,
+    "bench_json": true,
+    "exe_bytes": 11389952
+  },
+  {
+    "renderer": "skia",
+    "table": "custom",
+    "window_ms_all": "763,223,202,258,144",
+    "window_ms_median": 223.0,
+    "ext_idle_ws_mb": 234.3,
+    "ext_idle_private_mb": 212.3,
+    "bench_json": true,
+    "exe_bytes": 19127808
+  },
+  {
+    "renderer": "skia",
+    "table": "standard",
+    "window_ms_all": "71,37,47,45,41",
+    "window_ms_median": 45.0,
+    "ext_idle_ws_mb": 235.9,
+    "ext_idle_private_mb": 213.0,
+    "bench_json": true,
+    "exe_bytes": 19127808
+  }
+]

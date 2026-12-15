@@ -1,0 +1,440 @@
+{
+  "cancel": {
+    "cancel_to_finished_ms": 4.4,
+    "cancelled_flag": true,
+    "rows_done_at_cancel": 888
+  },
+  "jobs": [
+    {
+      "callback_max_ms": 0.31,
+      "callback_total_ms": 26.6,
+      "feed": "Invoke",
+      "frames": {
+        "fps": 0.0,
+        "frame_interval_ms": {
+          "count": 0
+        },
+        "frames": 0,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 0
+        },
+        "wall_ms": 61867.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 2.0653,
+        "filter_snapshot_ms": 4.2399,
+        "op_wall_ms": 7.2942,
+        "reset_model_ms": 0.46349999999999997
+      },
+      "private_mb_after": 259.6,
+      "private_mb_before": 256.4,
+      "rows": 50000,
+      "rows_per_s": 808.0,
+      "ui_callbacks": 1207,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 3831,
+        "max": 44.905,
+        "mean": 6.149,
+        "p50": 6.599,
+        "p95": 7.631,
+        "p99": 11.145
+      },
+      "wall_ms": 61867.0
+    },
+    {
+      "callback_max_ms": 0.06,
+      "callback_total_ms": 5.6,
+      "feed": "Weak",
+      "frames": {
+        "fps": 0.0,
+        "frame_interval_ms": {
+          "count": 0
+        },
+        "frames": 0,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 0
+        },
+        "wall_ms": 13198.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 3.0625999999999998,
+        "filter_snapshot_ms": 6.013,
+        "op_wall_ms": 9.9711,
+        "reset_model_ms": 0.40230000000000005
+      },
+      "private_mb_after": 259.6,
+      "private_mb_before": 259.6,
+      "rows": 10000,
+      "rows_per_s": 758.0,
+      "ui_callbacks": 256,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 830,
+        "max": 12.671,
+        "mean": 5.9,
+        "p50": 6.587,
+        "p95": 7.532,
+        "p99": 8.061
+      },
+      "wall_ms": 13198.0
+    },
+    {
+      "callback_max_ms": 0.11,
+      "callback_total_ms": 6.4,
+      "feed": "Poll",
+      "frames": {
+        "fps": 0.0,
+        "frame_interval_ms": {
+          "count": 0
+        },
+        "frames": 0,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 0
+        },
+        "wall_ms": 17852.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 3.0014999999999996,
+        "filter_snapshot_ms": 6.9232,
+        "op_wall_ms": 11.0004,
+        "reset_model_ms": 0.4733
+      },
+      "private_mb_after": 260.7,
+      "private_mb_before": 259.6,
+      "rows": 10000,
+      "rows_per_s": 560.0,
+      "ui_callbacks": 292,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 924,
+        "max": 38.06,
+        "mean": 9.321,
+        "p50": 10.658,
+        "p95": 12.007,
+        "p99": 14.588
+      },
+      "wall_ms": 17852.0
+    },
+    {
+      "callback_max_ms": 0.04,
+      "callback_total_ms": 23.7,
+      "feed": "Naive",
+      "frames": {
+        "fps": 0.0,
+        "frame_interval_ms": {
+          "count": 0
+        },
+        "frames": 0,
+        "label": "scroll_during_job",
+        "render_cpu_ms": {
+          "count": 0
+        },
+        "wall_ms": 5716.0
+      },
+      "mid_job_filter": {
+        "filter_model_ms": 2.0679000000000003,
+        "filter_snapshot_ms": 3.7859,
+        "op_wall_ms": 6.6674999999999995,
+        "reset_model_ms": 0.3128
+      },
+      "private_mb_after": 260.7,
+      "private_mb_before": 260.7,
+      "rows": 5000,
+      "rows_per_s": 875.0,
+      "ui_callbacks": 5001,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 296,
+        "max": 13.509,
+        "mean": 9.311,
+        "p50": 10.724,
+        "p95": 11.566,
+        "p99": 12.042
+      },
+      "wall_ms": 5716.0
+    },
+    {
+      "callback_max_ms": 0.28,
+      "callback_total_ms": 10.9,
+      "feed": "Invoke",
+      "frames": null,
+      "mid_job_filter": {
+        "filter_model_ms": 3.0184,
+        "filter_snapshot_ms": 5.914199999999999,
+        "op_wall_ms": 9.7743,
+        "reset_model_ms": 0.3454
+      },
+      "private_mb_after": 260.6,
+      "private_mb_before": 260.7,
+      "rows": 10000,
+      "rows_per_s": 858.0,
+      "ui_callbacks": 230,
+      "ui_lateness_ms_10ms_timer": {
+        "count": 1122,
+        "max": 11.804,
+        "mean": 0.384,
+        "p50": 0.309,
+        "p95": 0.663,
+        "p99": 2.505
+      },
+      "wall_ms": 11655.0
+    }
+  ],
+  "load": {
+    "generate_and_view_ms": 90.41730000000001
+  },
+  "mem_after_ops": {
+    "peak_working_set_mb": 281.2,
+    "private_mb": 256.4,
+    "working_set_mb": 278.2
+  },
+  "mem_end": {
+    "peak_working_set_mb": 285.3,
+    "private_mb": 260.6,
+    "working_set_mb": 282.3
+  },
+  "mem_idle": {
+    "peak_working_set_mb": 240.3,
+    "private_mb": 213.4,
+    "working_set_mb": 235.9
+  },
+  "mem_loaded": {
+    "peak_working_set_mb": 260.6,
+    "private_mb": 238.3,
+    "working_set_mb": 259.9
+  },
+  "ops": {
+    "filter": {
+      "first_frame_after_ms": {
+        "count": 12,
+        "max": 6.67,
+        "mean": 5.296,
+        "p50": 5.42,
+        "p95": 6.18,
+        "p99": 6.67
+      },
+      "model_ms": {
+        "count": 12,
+        "max": 6.09,
+        "mean": 2.706,
+        "p50": 2.97,
+        "p95": 3.8,
+        "p99": 6.09
+      },
+      "ops": [
+        {
+          "mismatched_only": false,
+          "model_ms": 2.46,
+          "needle": "i",
+          "rows": 25305,
+          "snapshot_ms": 5.37
+        },
+        {
+          "mismatched_only": false,
+          "model_ms": 3.8,
+          "needle": "im",
+          "rows": 16721,
+          "snapshot_ms": 5.41
+        },
+        {
+          "mismatched_only": false,
+          "model_ms": 3.24,
+          "needle": "img",
+          "rows": 16721,
+          "snapshot_ms": 5.68
+        },
+        {
+          "mismatched_only": false,
+          "model_ms": 2.97,
+          "needle": "img_",
+          "rows": 8379,
+          "snapshot_ms": 6.67
+        },
+        {
+          "mismatched_only": false,
+          "model_ms": 2.27,
+          "needle": "img_2",
+          "rows": 8379,
+          "snapshot_ms": 5.42
+        },
+        {
+          "mismatched_only": false,
+          "model_ms": 2.16,
+          "needle": "img_20",
+          "rows": 8379,
+          "snapshot_ms": 4.26
+        },
+        {
+          "mismatched_only": false,
+          "model_ms": 3.04,
+          "needle": "img_2022",
+          "rows": 753,
+          "snapshot_ms": 6.18
+        },
+        {
+          "mismatched_only": false,
+          "model_ms": 3.4,
+          "needle": "screenshot",
+          "rows": 8327,
+          "snapshot_ms": 5.17
+        },
+        {
+          "mismatched_only": true,
+          "model_ms": 0.65,
+          "needle": "",
+          "rows": 24846,
+          "snapshot_ms": 6.12
+        },
+        {
+          "mismatched_only": true,
+          "model_ms": 2.26,
+          "needle": "img",
+          "rows": 8371,
+          "snapshot_ms": 5.54
+        },
+        {
+          "mismatched_only": false,
+          "model_ms": 6.09,
+          "needle": "zzz",
+          "rows": 0,
+          "snapshot_ms": 3.18
+        },
+        {
+          "mismatched_only": false,
+          "model_ms": 0.13,
+          "needle": "",
+          "rows": 50000,
+          "snapshot_ms": 4.55
+        }
+      ]
+    },
+    "select_all": {
+      "model_ms": 0.8647,
+      "snapshot_ms": 4.404100000000001
+    },
+    "select_none": {
+      "model_ms": 1.0583
+    },
+    "sort": {
+      "first_frame_after_ms": {
+        "count": 12,
+        "max": 6.67,
+        "mean": 4.913,
+        "p50": 4.83,
+        "p95": 5.84,
+        "p99": 6.67
+      },
+      "model_ms": {
+        "count": 12,
+        "max": 38.98,
+        "mean": 16.946,
+        "p50": 12.42,
+        "p95": 33.59,
+        "p99": 38.98
+      },
+      "ops": [
+        {
+          "asc": true,
+          "col": 1,
+          "model_ms": 26.23,
+          "snapshot_ms": 5.3
+        },
+        {
+          "asc": false,
+          "col": 1,
+          "model_ms": 38.98,
+          "snapshot_ms": 6.67
+        },
+        {
+          "asc": true,
+          "col": 2,
+          "model_ms": 33.59,
+          "snapshot_ms": 5.02
+        },
+        {
+          "asc": false,
+          "col": 2,
+          "model_ms": 23.52,
+          "snapshot_ms": 4.83
+        },
+        {
+          "asc": true,
+          "col": 3,
+          "model_ms": 7.33,
+          "snapshot_ms": 4.59
+        },
+        {
+          "asc": false,
+          "col": 3,
+          "model_ms": 12.16,
+          "snapshot_ms": 4.69
+        },
+        {
+          "asc": true,
+          "col": 4,
+          "model_ms": 10.85,
+          "snapshot_ms": 4.13
+        },
+        {
+          "asc": false,
+          "col": 4,
+          "model_ms": 14.13,
+          "snapshot_ms": 4.47
+        },
+        {
+          "asc": true,
+          "col": 5,
+          "model_ms": 6.76,
+          "snapshot_ms": 4.16
+        },
+        {
+          "asc": false,
+          "col": 5,
+          "model_ms": 12.42,
+          "snapshot_ms": 5.84
+        },
+        {
+          "asc": true,
+          "col": 6,
+          "model_ms": 10.34,
+          "snapshot_ms": 5.33
+        },
+        {
+          "asc": false,
+          "col": 6,
+          "model_ms": 7.04,
+          "snapshot_ms": 3.92
+        }
+      ]
+    }
+  },
+  "renderer": "skia",
+  "rows": 50000,
+  "scroll_frames": {
+    "fps": 0.0,
+    "frame_interval_ms": {
+      "count": 0
+    },
+    "frames": 0,
+    "label": "scroll_idle",
+    "render_cpu_ms": {
+      "count": 0
+    },
+    "wall_ms": 4007.0
+  },
+  "snapshot_ms_loaded_first": 92.0081,
+  "snapshot_scroll_ms": {
+    "count": 40,
+    "max": 7.114,
+    "mean": 4.337,
+    "p50": 4.178,
+    "p95": 5.72,
+    "p99": 7.114
+  },
+  "startup": {
+    "event_loop_first_tick_ms": 363.04170000000005,
+    "first_frame_ms": null,
+    "show_returned_ms": 10.068000000000001
+  },
+  "table": "standard"
+}

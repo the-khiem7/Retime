@@ -1,0 +1,3 @@
+femtovg build_s=360.7 exe_bytes=10988544
+software build_s=268.3 exe_bytes=11389952
+skia build_s=444.4 exe_bytes=19127808
