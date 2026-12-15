@@ -3693,10 +3693,12 @@ dependencies = [
  "nom-exif",
  "regex",
  "retime-fixtures",
+ "serde",
  "serde_json",
  "thiserror 2.0.21",
  "tracing",
  "walkdir",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
