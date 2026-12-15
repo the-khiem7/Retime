@@ -4,7 +4,7 @@ pack: "retime"
 document: "hallucination"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "f6f39eb"
+code_ref: "8bfc116"
 ---
 
 # Retime - decisions, open questions and risks
@@ -51,7 +51,11 @@ code_ref: "f6f39eb"
 | RTM-D36 | Custom pattern contract | closed | RTM-D15, RTM-D30 |
 | RTM-D37 | Scan filter, hidden and error semantics | closed | RTM-D23 |
 | RTM-D38 | ExifTool session protocol and read tags | closed | RTM-D5, RTM-D33 |
-| RTM-D39 | Fixtures built in pure Rust | closed | RTM-D9 |
+| RTM-D39 | Fixtures built in pure Rust | closed, amended by RTM-D43 | RTM-D9, RTM-D43 |
+| RTM-D40 | Retry of the ExifTool HEIF iloc error | closed | RTM-D25, RTM-D42 |
+| RTM-D41 | Journal format, undo by values, recovery | closed | RTM-D10, RTM-D31 |
+| RTM-D42 | ExifTool write command and success rule | closed | RTM-D25, RTM-D26, RTM-D38 |
+| RTM-D43 | Encoder-made HEIC and AVIF fixtures | closed | RTM-D39 |
 ## Closed decisions
 
 Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2026-12. Decisions RTM-D20 to RTM-D33 were closed on 2026-12-15 from the spike reports and each cites its report.
@@ -270,7 +274,30 @@ Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2
 
 - Decision: synthetic test media are built byte by byte by the `retime-fixtures` crate (JPEG with EXIF and XMP, PNG with `eXIf` and `tEXt`, TIFF, WebP with an `EXIF` chunk, GIF with an XMP extension, BMP, MP4 family atom trees in versions 0 and 1 with `moov` first or last and an optional `Keys` item or `(c)day` item, MP3 with ID3v2.3 and v2.4, FLAC, OGG, WAV, AAC, AVI, MKV, MPEG); every file stays under 50 KB; each test works in its own `tests/fixtures/generated/scratch/<name>/` folder. Decided 2026-12-15, Phase 0 build.
 - Why: tests then need only the toolchain and the fetched ExifTool, where the Spike S1 generator needed ffmpeg and x265; the output is deterministic (tested) and holds exactly the dates a test asserts. [agent]
-- Limits: HEIC is not generated (the Phase 3 gate needs a file from a real encoder); the TIFF and WebP fixtures hold no image data, and `nom-exif` rejects the TIFF, so the chain reads it through ExifTool.
+- Limits: HEIC is not generated (the Phase 3 gate needs a file from a real encoder); the TIFF and WebP fixtures hold no image data, and `nom-exif` rejects the TIFF, so the chain reads it through ExifTool. RTM-D43 adds two committed encoder-made files for HEIC, HEIF and AVIF.
+
+### RTM-D40: Retry of the ExifTool HEIF iloc error
+
+- Decision: when ExifTool answers exactly `Chunk offset in iloc atom is outside media data` to a write, the same command is sent again in the same `-stay_open` session, up to 8 attempts, each on a fresh temporary file. A retried success must pass the normal read-back and verification and, for HEIC, HEIF and AVIF, every item of the original must have the same payload bytes in the written copy (the item data `iloc` points at; the EXIF item may change). The number of retries is stored in the journal end record (`retries`), in `FileOutcome::retries`, in the report row and as a row warning. Every other ExifTool error fails at once. Decided 2026-12-15, Phase 3 build.
+- Why: a 64x48 HEIC made by the Windows HEIF Image Extension 1.2.70.0 through WIC (3 286 bytes; boxes `ftyp`, `meta`, `free`, `mdat`; `iinf` before `iloc`) was written by ExifTool 13.68 in 7 of 16 runs; the outcome follows Perl hash order: `PERL_HASH_SEED` 0, 1, 2 and 3 with `PERL_PERTURB_KEYS=0` gave 8 of 8 successes, seed 42 gave 8 of 8 failures, and inside one session the outcome varies per command. With the retry, 3 runs of 16 files each wrote 16 of 16 with 0 to 3 retries per file. A failed write still leaves the original byte-identical. [agent]
+- Rejected: a fixed hash seed for the ExifTool process - deterministic, but another layout may fail every time under that seed; no workaround - the HEIC row would fail on files of this encoder about half the time.
+- Revisit: re-test on each ExifTool upgrade (the fixture `tests/fixtures/real/photo.heic` and the test `the_encoder_made_heic_is_written_16_times_out_of_16`).
+
+### RTM-D41: Journal format, undo by values, recovery
+
+- Decision: a run is one file `<run-id>.jsonl` in `%LOCALAPPDATA%\Retime\journal` (the folder is an option for tests). Lines: a `run` header (format version 1, run id, start, zone, options); a `begin` line per file with the path, the engine, the operations with old and new values (ExifTool tags, the QuickTime patch with every original field value and the old `Keys` string, the audio tag type, old date, old year and whether the tag existed), the temporary and `_original` paths and the three old file times as Windows ticks, appended and flushed with `sync_data` before the file is touched; an `end` line (`done`, `failed`, `rolled_back`, with the retry count) that is not synced; an `undo` line per restored file. Undo walks a run newest first, restores the old values (images through a temporary copy with ExifTool, then verify and replace; movies in place; audio through a temporary copy with `lofty`), or copies back the `_original` file when the run made one, and sets the old file times last. A value that is neither the old nor the new one means the file changed since the run: the file is refused (`Changed`) and left as it is. `recover` rolls back every `begin` with no `end`, writes a `rolled_back` end for it and lists temporary files left behind; those are deleted only by `remove_stale_temps` after the user confirms (SAF-9). A torn last line is ignored. Decided 2026-12-15, Phase 3 build.
+- Why: restoring values keeps undo cheap for large videos (no copy) and idempotent (a second undo or a recovery of an untouched file is a no-op); a lost `end` record makes the next start roll a finished file back, which is the safe direction, so only the `begin` costs a flush. [agent]
+- Note: the window and the command line call `journal::recover` at start (Phase 4 and Phase 5).
+
+### RTM-D42: ExifTool write command and success rule
+
+- Decision: an image write is one command `-m -o <temp> -TAG=VALUE ... <original>` in the run's session, so ExifTool creates a new file and never opens the original for writing; tags are `EXIF:DateTimeOriginal`, `EXIF:CreateDate`, `EXIF:ModifyDate` and the three `EXIF:OffsetTime*` (PNG also `PNG:CreationTime`; GIF only `XMP-xmp:CreateDate` and `XMP-xmp:ModifyDate` with the offset in the value). Success needs exit status 0, the line `1 image files created`, and no stderr line starting with `Error`; a command that only copies the file is a failure. The old and the written tag values are read with `-j -G0 -a -m`, the written ones are compared with the intended text ignoring separators, and the copy is then read back by the product reader chain and compared with the name instant within 1 second before `ReplaceFileW` swaps it in. Decided 2026-12-15, Phase 3 build.
+- Why: `-o` keeps the original untouched on every failure path; ExifTool answers exit status 0 with `1 image files copied` when nothing changed, so the status alone would count a no-op as written (SAF-3). [agent]
+
+### RTM-D43: Encoder-made HEIC and AVIF fixtures
+
+- Decision: `tests/fixtures/real/photo.heic` (3 286 bytes, Windows HEIF Image Extension through WIC) and `tests/fixtures/real/photo.avif` (650 bytes, libaom through ffmpeg 8.1) are committed and serve the HEIC, HEIF and AVIF rows of the round-trip tests; `scripts/make-real-fixtures.ps1` regenerates them. Amends RTM-D39 for these two files only. Decided 2026-12-15, Phase 3 build.
+- Why: TST-5 needs a file from a real encoder; ffmpeg 8.1 has `libx265` but no HEIF muxer, and the WIC HEIF encoder produced a complete HEIF container; the files are synthetic gradients and test patterns, under the 50 KB limit. [agent]
 
 ## Open questions
 
@@ -301,9 +328,9 @@ None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
   - Missing license file, tests and versioning: LIC-1, TST-1 to TST-4, PKG-5.
 - Technical risks:
   - ExifTool Windows package layout and console windows: run it with no console window and test the layout in the zip (PKG-2).
-  - File times on FAT32 and exFAT are unverified (Spike S3 had only NTFS volumes); FAT stores last write with 2-second resolution and years from 1980, so `set_times` may truncate or fail; the read-back of SAF-3 covers file times (Phase 3 gate).
+  - File times on FAT32 and exFAT are unverified: Spike S3 had only NTFS volumes, and at the Phase 3 build the machine had only NTFS volumes and no elevation, so no FAT32 or exFAT volume or VHD could be created. FAT stores last write with 2-second resolution and years from 1980, so `set_times` may round or fail; apply reads the three times back after setting them and adds the row warning `the volume stored the ... time inexactly` or `file times not set: ...`, so a rounding is reported, not hidden. Open: measure on a real FAT32 and exFAT volume.
   - The last access time moves on any read of the file, including verification and later scans; file times are set after the last read (RTM-D31).
-  - HEIC was written and read back on a minimal synthetic container only; a camera-made or real-encoder file is a Phase 3 gate (Spike S1).
+  - HEIC is verified on a real-encoder file (WIC HEIF encoder) but not on a camera file; ExifTool 13.68 writes that file only after retries (RTM-D40: 7 of 16 single tries succeed, Perl hash order). A future ExifTool or another encoder layout may fail more often; re-test on each upgrade.
   - `nom-exif` 3.8.0 misreads version 1 `mvhd` as 1904, fails on a JPEG with XMP and no EXIF, answers `unsupported media format` for an M4V or M4A whose `moov` ExifTool moved, and has no reader for GIF, BMP, MP3, FLAC, OGG, WAV, AAC or AVI; those reads go to the ExifTool batch (READ-1).
   - The folder drop hook `unstable-winit-030` is tied to winit 0.30 and can break on a Slint upgrade; `slint` is pinned exactly and the drop check reruns on each upgrade (RTM-D28).
   - Whether Slint falls back from femtovg to the software renderer when OpenGL is missing is untested (Phase 4 gate).
@@ -315,14 +342,16 @@ None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
   - ExifTool is Perl-based and slow to start; `-stay_open` batches calls (WRT-2).
   - `nom-exif` 3.8.0 brings `chrono` into the dependency tree; Retime code uses `jiff` only (RTM-D20), and the licenses of both appear in `THIRD_PARTY_NOTICES.md` at Phase 6.
   - The ExifTool read costs 2.1 ms per file (2 000 GIFs in 4.2 s), so a folder of 10 000 files in GIF, BMP, AVI, MKV or other fallback formats spends about 21 s reading; the window needs the read progress and cancel (JOB-3).
-  - The `nom-exif` failure on an M4V or M4A whose `moov` ExifTool moved in front of `mdat` (READ-1) was not reproduced with a hand-built file; the native scanner reads either layout, and a file made by ExifTool is a Phase 3 round-trip case.
+  - The `nom-exif` failure on an M4V or M4A whose `moov` ExifTool moved in front of `mdat` (READ-1) was not reproduced with a hand-built file; the native scanner reads either layout. Retime never lets ExifTool write a movie (RTM-D29), so such a file comes only from other tools; the round-trip tests patch `moov`-first and `moov`-last files natively (`m4v` version 1 with `moov` last).
   - The year bound reads the system clock in UTC; a machine with a wrong clock moves it (RTM-D22).
+  - Undo restores values, not copies (RTM-D41): an image or audio file whose tags another tool changed after the run is refused with `Changed` and left as it is; only the `_original` option (off by default) restores a file byte for byte.
+  - Logging to `%LOCALAPPDATA%\Retime\logs\` (JOB-5) is not built yet; the core emits `tracing` events and the binaries install the subscriber in Phase 4 and Phase 5.
   - `scripts/check.ps1` needs `-ExecutionPolicy Bypass` where the machine policy blocks scripts, and the ExifTool tests need `vendor/exiftool/exiftool.exe`, which the script fetches.
 
 ## Spikes
 
 All three spikes are finished; their reports are the evidence for RTM-D20 to RTM-D33. The prototypes under `spikes/` stay as reference and are not workspace members.
 
-- Spike S1, engine comparison: `docs/spikes/S1-write-engines.md`. Filled the capability matrix; answered RTM-Q5, RTM-Q6, RTM-Q7 (RTM-D24 to RTM-D26); measured the QuickTime date behavior behind RTM-D29. Open: HEIC from a real encoder; `webm`, `mpg`, `mpeg` not measured.
+- Spike S1, engine comparison: `docs/spikes/S1-write-engines.md`. Filled the capability matrix; answered RTM-Q5, RTM-Q6, RTM-Q7 (RTM-D24 to RTM-D26); measured the QuickTime date behavior behind RTM-D29. Its open items closed in the Phase 3 build: HEIC from a real encoder (RTM-D43) and `webm`, `mpg`, `mpeg` (ExifTool refuses to write them; file times only).
 - Spike S2, Slint 1.19 table: `docs/spikes/S2-slint-table.md`. Answered RTM-Q9 (RTM-D28). Open: the folder picker was not opened interactively; the About popup was not inspected visually; software-renderer fallback without OpenGL untested.
 - Spike S3, pattern set, time zone and file times: `docs/spikes/S3-patterns-time.md`. Answered RTM-Q1 to RTM-Q4 and RTM-Q8 (RTM-D20 to RTM-D23, RTM-D27); produced RTM-D30 to RTM-D32. Open: FAT32 and exFAT file times.

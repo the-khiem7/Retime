@@ -4,14 +4,14 @@ pack: "retime"
 document: "introduction"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "f6f39eb"
+code_ref: "8bfc116"
 ---
 
 # Retime - introduction and requirements
 
 ## Current truth
 
-Retime is a product in development. The repository holds a Cargo workspace (`crates/retime-core`, `retime-app`, `retime-cli`, `retime-fixtures`), the ExifTool fetch script, the check script, this pack, the spike reports under `docs/spikes/` and the spike prototypes under `spikes/` (reference only, not workspace members). The three spikes (write engines, Slint table, patterns and time) are finished and their results are folded into the requirements below. Implemented and tested: platform and scan rules (PLT-5 for scan and read, SCN-1 to SCN-9), detection (DET-1 to DET-9, DET-12 to DET-16; DET-11 as trace events), the selection and status rules of the plan (SEL-1 to SEL-6, PRV-2, PRV-4 and PRV-5 as core data, DET-13), reading (READ-1, SEL-5), the time zone rules (TZ-1, TZ-4 to TZ-6 in `time`) and the test rules TST-1, TST-2 and TST-4 for read and scan. Every other requirement is planned, not implemented: writing (WRT, SAF, JOB), the window (PRV table, SEL-4 buttons), reports, the command line, packaging. Decisions and their reasons live in `retime.hallucination.md`; phases and gates live in `retime.roadmap.md`; module layout lives in `retime.sourcecode.md`.
+Retime is a product in development. The repository holds a Cargo workspace (`crates/retime-core`, `retime-app`, `retime-cli`, `retime-fixtures`), the ExifTool fetch script, the check script, this pack, the spike reports under `docs/spikes/` and the spike prototypes under `spikes/` (reference only, not workspace members). The three spikes (write engines, Slint table, patterns and time) are finished and their results are folded into the requirements below. Implemented and tested: platform and scan rules (PLT-5 for scan and read, SCN-1 to SCN-9), detection (DET-1 to DET-9, DET-12 to DET-16; DET-11 as trace events), the selection and status rules of the plan (SEL-1 to SEL-6, PRV-2, PRV-4 and PRV-5 as core data, DET-13), reading (READ-1, SEL-5), the time zone rules (TZ-1, TZ-4 to TZ-6 in `time`) the test rules TST-1, TST-2 and TST-4 for read and scan, and, in the core library, writing and safety (WRT-1 to WRT-9, TZ-2, TZ-3, SAF-1 to SAF-9), the background apply job (JOB-1, JOB-2, JOB-4), the dry run (PRV-6) and the report model with CSV export (RPT-1 to RPT-3), with the round-trip tests of TST-3 and TST-5. Every other requirement is planned, not implemented: the window (PRV table, SEL-4 buttons, the result screen), logging and settings (JOB-5, JOB-6), the command line, packaging. Two limits are recorded as risks: file times on FAT32 and exFAT are not measured (no such volume could be made without elevation), and ExifTool 13.68 writes some HEIF layouts only after a retry (RTM-D40). Decisions and their reasons live in `retime.hallucination.md`; phases and gates live in `retime.roadmap.md`; module layout lives in `retime.sourcecode.md`.
 
 ## Product intent
 
@@ -171,7 +171,7 @@ Capability matrix (final; each row was measured by Spike S1, see `docs/spikes/S1
 | flac, ogg | `lofty` | Vorbis DATE |
 | wav | `lofty`, explicit RIFF INFO tag | ICRD |
 | bmp, mkv, avi, aac | File times only | none (no writer: ExifTool cannot write BMP, MKV, AVI; AAC has no tag container) |
-| webm, mpg, mpeg | File times only | none (not measured; expected in the class of mkv, to be confirmed in Phase 3) |
+| webm, mpg, mpeg | File times only | none (measured: ExifTool refuses to write these files, like mkv and avi) |
 
 Reading uses `nom-exif` and `lofty` first and the ExifTool batch read as the fallback (READ-1).
 

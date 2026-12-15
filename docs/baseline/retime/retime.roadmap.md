@@ -4,12 +4,12 @@ pack: "retime"
 document: "roadmap"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "f6f39eb"
+code_ref: "8bfc116"
 ---
 
 # Retime - roadmap
 
-Phase 0, Phase 1 and Phase 2 are implemented and meet their gates (evidence below). Phase 3 to Phase 7 are not started. Requirement IDs refer to `retime.introduction.md`; reasons live in `retime.hallucination.md`; modules live in `retime.sourcecode.md`.
+Phase 0 to Phase 3 are implemented and meet their gates (evidence below), with two gate items recorded as open risks in Phase 3 (FAT32 and exFAT file times; HEIC on a camera file). Phase 4 to Phase 7 are not started. Requirement IDs refer to `retime.introduction.md`; reasons live in `retime.hallucination.md`; modules live in `retime.sourcecode.md`.
 
 ## Phase table
 
@@ -18,7 +18,7 @@ Phase 0, Phase 1 and Phase 2 are implemented and meet their gates (evidence belo
 | Phase 0 | Workspace skeleton and tooling | - | done |
 | Phase 1 | Detection core and tests | Phase 0 | done |
 | Phase 2 | Metadata read and plan | Phase 1 | done |
-| Phase 3 | Writers, journal and undo | Phase 2 | not started (Spike S1 done; `apply`, `journal` and `verify` are typed placeholders) |
+| Phase 3 | Writers, journal and undo | Phase 2 | done (FAT32 and exFAT file times open as a risk) |
 | Phase 4 | Slint GUI | Phase 3 | not started (a window with the version and the Slint attribution builds) |
 | Phase 5 | CLI | Phase 3 | not started (`--version` and `--help` work) |
 | Phase 6 | Packaging | Phase 4, Phase 5 | not started |
@@ -56,9 +56,19 @@ The prototypes under `spikes/` (`s1-engine`, `s2-slint-table`, `s3-patterns-time
 ## Phase 3: Writers, journal and undo
 
 - Scope: `engine::exiftool` with one `-stay_open` session per run, one command per file, `-echo4` end marker and a per-command timeout (images only); `engine::qt` native patch (MP4, MOV, 3GP, M4V, M4A; `Keys:CreationDate` by shape match); `engine::audio` with `lofty` (WAV through the explicit RIFF INFO tag); `filetimes` through an attribute-only handle; `apply` pipeline (temp, verify, replace, `_original` option, file times last); `journal` with recovery and undo; background job with progress and cancel.
-- Done: Spike S1 prototype verified every row of the matrix on synthetic fixtures, except the items below.
-- Gate: for every row of the capability matrix, write then read back then undo then read back passes on fixtures; the HEIC row passes on a file produced by a real encoder, not only the minimal synthetic container; `webm`, `mpg` and `mpeg` are measured and confirmed as file times only; file times on a FAT32 and an exFAT volume are written and read back, or the limit is documented; file times are set after the last read of the file; an interrupted run is recovered; cancel leaves no half-written file; file times are correct with the option on and unchanged with it off; a failed write leaves the original byte-identical; a damaged atom tree is refused and the file stays byte-identical.
-
+- Status: done. Built in `retime-core`: `engine::qt` write side (`plan_patch`, `write_patch`, `revert_patch`, `shape_matched_string`), `engine::exiftool` write helpers (`image_edits`, `write_copy`, `write_copy_retrying`, `read_tags`, `same_date_text`), `engine::audio` (`lofty`, RIFF INFO for WAV, ID3v2.3 kept), `engine::heif` (item payload check), `filetimes`, `apply` (`apply`, `apply_with`, dry run, `_original` option, free-space warnings), `journal` (`Journal`, `read_log`, `list_runs`, `undo_with`, `recover_with`, `remove_stale_temps`), `verify`, `job::ApplyJob` (worker thread, coalesced `poll`, cancel), `report` (`Report`, CSV with BOM); private `fsutil` and `winfs` (`ReplaceFileW`, `GetDiskFreeSpaceExW`, the only `unsafe` code). Decisions RTM-D40 to RTM-D43 record the HEIF retry, the journal format, the ExifTool write rule and the encoder-made fixtures. Not in this phase: the log file of JOB-5 and calling `recover` at start (the binaries, Phase 4 and Phase 5).- Gate: for every row of the capability matrix, write then read back then undo then read back passes on fixtures; the HEIC row passes on a file produced by a real encoder, not only the minimal synthetic container; `webm`, `mpg` and `mpeg` are measured and confirmed as file times only; file times on a FAT32 and an exFAT volume are written and read back, or the limit is documented; file times are set after the last read of the file; an interrupted run is recovered; cancel leaves no half-written file; file times are correct with the option on and unchanged with it off; a failed write leaves the original byte-identical; a damaged atom tree is refused and the file stays byte-identical.
+- Gate evidence: `cargo test --workspace` passed 174 tests, 0 failed (`retime-core` unit 46, `apply` 28, `matrix` 27, `detect_cases` 13, `plan` 22, `read` 16, `scan` 14; `retime-fixtures` 6; `retime-cli` 2); `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --all -- --check` clean.
+  - Every matrix row, write then read back then undo then read back: `tests/matrix.rs` has one test per extension (26) plus `the_matrix_covers_every_supported_extension`; each writes a file named `IMG_20250105_2207NN.<ext>` in Asia/Bangkok, checks the written tags (6 EXIF tags with `+07:00`; PNG also `PNG:CreationTime`; GIF the two XMP dates with the offset; every `mvhd`, `tkhd`, `mdhd` creation and modification equal to the UTC instant with the file length unchanged; the MOV `Keys` string rewritten as `2025-01-05T22:07:NN+0700` in the shape of `+0900`), reads the date back through the product readers, checks all three file times equal the name instant, undoes the run and checks the date reads as before, the tags equal their old values, QuickTime and file-times-only files are byte-identical and the file times are the ones the run found.
+  - HEIC from a real encoder: HEIC and HEIF rows run on `tests/fixtures/real/photo.heic` (Windows HEIF Image Extension 1.2.70.0 through WIC), AVIF on `photo.avif` (libaom through ffmpeg 8.1); `the_encoder_made_heic_is_written_16_times_out_of_16` writes 16 copies and needs 16 successes with the image item bytes unchanged; 3 runs gave 16 of 16 with retry counts `[0,2,0,0,0,0,0,0,2,0,0,1,0,0,0,0]`, `[0,1,0,0,0,0,0,0,0,0,0,0,2,0,2,0]`, `[0,0,1,3,2,0,2,0,0,0,0,2,0,2,0,1]` (RTM-D40). Not verified on a camera file (risk).
+  - `webm`, `mpg`, `mpeg`: `webm_mpg_and_mpeg_cannot_be_written_by_exiftool` shows ExifTool 13.68 refuses a date write to each (and to `mkv`, `avi`, `bmp`); they stay file times only and their matrix rows pass.
+  - FAT32 and exFAT: not measured. The machine had only NTFS volumes (C:, D:, E:) and no elevation, so no FAT volume or VHD could be created. Apply reads file times back and warns when a volume rounds them. Recorded as an open risk.
+  - File times after the last read: in every matrix row the last access time equals the name instant exactly after apply (any later read would move it).
+  - Interrupted run recovered: `an_interrupted_run_is_rolled_back_at_the_next_start` drops the end records of a 5-file run (jpg, mp4, mp3, m4a, bmp), plants a temporary file, and `recover_with` restores 5 of 5, lists the 1 temporary file and deletes it only through `remove_stale_temps`, and a second call finds nothing; `a_crash_before_the_first_byte_recovers_as_a_no_op` and the unit test `a_torn_last_line_is_ignored` cover the other crash points.
+  - Cancel: `cancel_stops_after_the_file_in_hand_and_leaves_no_half_written_file` cancels after 3 of 10 files: 3 Written, 7 Cancelled, 0 temporary files, every Cancelled file byte-identical, 3 journal entries all `done`; `a_job_cancelled_at_once_writes_nothing` and `the_background_job_reports_coalesced_progress_and_every_file` (6 files, final progress 6 of 6 with bytes) cover `ApplyJob`.
+  - File times on and off: on in every matrix row; `file_times_off_leaves_all_three_times_as_they_were` (jpg, mp4, flac, m4a: content changed, all three times identical) and `file_times_off_makes_a_file_times_only_row_unsupported`.
+  - Failed write leaves the original byte-identical: `an_exiftool_failure_leaves_the_original_byte_identical_and_counts_as_failed`, `nothing_written_is_a_failure_not_a_success` (`1 image files copied` is a failure), `a_locked_file_fails_with_the_system_reason_and_the_run_goes_on` (os error 32, the other 2 files written), `a_missing_file_fails_and_the_run_goes_on`; read-only files are written, stay read-only and undo (`read_only_files_are_written_and_stay_read_only`).
+  - Damaged atom tree refused: `a_damaged_atom_tree_is_refused_and_stays_byte_identical` (a truncated MP4 is Failed with a `damaged` reason, bytes and file times unchanged, no temporary file).
+  - Also: dry run gives the same outcomes, engines and fields as the real run and writes nothing, not even a journal; the `_original` copy is off by default and undo restores byte for byte from it; undo refuses a file changed since the run and keeps the foreign edit; a second undo restores 0 and skips 2; Vietnamese NFC and NFD names in a path over 260 characters are written and undone; QuickTime atoms get 15:07:23Z, 03:07:23Z next day and 22:07:23Z for 22:07:23 in Bangkok, New York and UTC; a re-plan after a write shows 12 of 12 rows `Unchanged`; the report counts, the `Updated 2 of 3` line, the parse hint and the CSV (BOM, RPT-2 header, quoted comma, `ScanError` rows) are asserted.
 ## Phase 4: Slint GUI
 
 - Scope: folder picker (`rfd`) and drag and drop through `unstable-winit-030`, options, custom `ListView` table with a custom index model, sorting and filters, row detail, custom pattern test, apply button and confirmation summary, progress (coalesced to 50 ms) and cancel, result screen, CSV export, settings, About dialog with `AboutSlint` reachable from the top-level menu, "Made with Slint" badge image in the README and on the release page.
@@ -87,7 +97,7 @@ The prototypes under `spikes/` (`s1-engine`, `s2-slint-table`, `s3-patterns-time
 
 ## Final evidence
 
-Spike reports `docs/spikes/S1-write-engines.md`, `docs/spikes/S2-slint-table.md` and `docs/spikes/S3-patterns-time.md`; raw results under `spikes/*/results/`. Product evidence for Phase 0 to Phase 2 is in the gate evidence lines above; final evidence for the product comes after Phase 6.
+Spike reports `docs/spikes/S1-write-engines.md`, `docs/spikes/S2-slint-table.md` and `docs/spikes/S3-patterns-time.md`; raw results under `spikes/*/results/`. Product evidence for Phase 0 to Phase 3 is in the gate evidence lines above; final evidence for the product comes after Phase 6.
 
 ## Risks
 
@@ -95,4 +105,4 @@ See the Risks and Spikes sections of `retime.hallucination.md`.
 
 ## Next action
 
-Phase 3: build `engine::qt` write (the in-place patch on top of the atom walker in `engine/qt.rs`), the image writes through the existing `engine::exiftool::Session` (it already takes any argument list and returns the command status), `engine::audio`, `filetimes`, the `apply` pipeline behind the `apply::apply` signature, the journal behind `journal::undo` and `journal::recover`, and `verify::verify_file`; then the Phase 3 gate.
+Phase 4 and Phase 5 can start: the window and the command line call `pipeline::plan_folder`, `job::ApplyJob` (or `apply::apply_with`), `journal::recover_with` at start, `journal::undo_with` and `report::Report`, and install the `tracing` log file of JOB-5. Before a release, measure file times on a FAT32 and an exFAT volume.
