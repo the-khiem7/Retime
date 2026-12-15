@@ -4,12 +4,12 @@ pack: "retime"
 document: "roadmap"
 status: "draft"
 updated: "2026-12-16"
-code_ref: "f9b7b19"
+code_ref: "611a603"
 ---
 
 # Retime - roadmap
 
-Phase 0 to Phase 3 are implemented and meet their gates (evidence below), with two gate items recorded as open risks in Phase 3 (FAT32 and exFAT file times; HEIC on a camera file). Phase 4 is implemented; its automatic gate items pass and four items need a person or a later step (evidence below). Phase 5 is implemented and meets its gate (evidence below). Phase 6 and Phase 7 are not started. Requirement IDs refer to `retime.introduction.md`; reasons live in `retime.hallucination.md`; modules live in `retime.sourcecode.md`.
+Phase 0 to Phase 3 are implemented and meet their gates (evidence below), with two gate items recorded as open risks in Phase 3 (FAT32 and exFAT file times; HEIC on a camera file). Phase 4 is implemented; its automatic gate items pass and four items need a person or a later step (evidence below). Phase 5 is implemented and meets its gate (evidence below). Phase 6 is implemented: the zip is built and verified without real input, and the release checklist below lists what a person still checks. Phase 7 is not started. Requirement IDs refer to `retime.introduction.md`; reasons live in `retime.hallucination.md`; modules live in `retime.sourcecode.md`.
 
 ## Phase table
 
@@ -21,7 +21,7 @@ Phase 0 to Phase 3 are implemented and meet their gates (evidence below), with t
 | Phase 3 | Writers, journal and undo | Phase 2 | done (FAT32 and exFAT file times open as a risk) |
 | Phase 4 | Slint GUI | Phase 3 | done (automatic gate items pass; Explorer drop, folder picker and GPU-less fallback need a person; README badge open) |
 | Phase 5 | CLI | Phase 3 | done (six commands, exit codes 0 to 4, JSON documents; logging file of JOB-5 open) |
-| Phase 6 | Packaging | Phase 4, Phase 5 | not started |
+| Phase 6 | Packaging | Phase 4, Phase 5 | done (zip built and verified automatically; five checks need a person, see the release checklist) |
 | Phase 7 | MSI installer (later) | Phase 6 | not started |
 ## Spikes
 
@@ -82,7 +82,7 @@ The prototypes under `spikes/` (`s1-engine`, `s2-slint-table`, `s3-patterns-time
   - About dialog: picture 05 shows `AboutSlint` (version 1.19.1), the licences, the ExifTool notice and the shortcut list; About sits in the top-level button row.
   - Start-up: the ExifTool self-check runs on a worker before any scan; the recovery prompt counts pending entries with `journal::list_runs` and rolls back only after a Yes (RTM-D46).
   - Needs a person (not verified): a folder dragged from Explorer onto the window starts a scan (the drop hook is built; Spike S2's `droptest.ps1` injects mouse input and was not rerun, RTM-D46); the folder picker opens parented to the window (`set_parent` is compiled in, not opened); start with femtovg unavailable on a GPU-less VM; high-DPI look at scale factors other than the build machine's.
-  - Open: the "Made with Slint" badge image in the README and on the release page (LIC-2) is not added; the README is outside this phase's files.
+  - The "Made with Slint" badge image in the README (LIC-2) was added in Phase 6; the release page still needs it when the release is published.
 
 ## Phase 5: CLI
 
@@ -102,6 +102,26 @@ The prototypes under `spikes/` (`s1-engine`, `s2-slint-table`, `s3-patterns-time
 
 - Scope: packaging script that builds release binaries, copies `exiftool/` (with `exiftool.exe` and `exiftool_files/`), `LICENSE` and `THIRD_PARTY_NOTICES.md` into a portable zip; start-up ExifTool self-check; crate license review; README usage section and badge; changelog and first version tag.
 - Gate: the zip unpacked on a clean Windows machine runs the GUI and the CLI with no installed ExifTool and no console window flashes; `THIRD_PARTY_NOTICES.md` matches the dependency list.
+- Status: done as far as it can be checked without real input. Built: `scripts/package.ps1` (quality gate, license check, ExifTool 13.68 check, release build, checks of the executables, assembly, zip, SHA-256 file, then the verification), `scripts/verify-package.ps1`, `scripts/licenses.ps1`, `crates/retime-app/build.rs` embedding `assets/retime.ico` (7 sizes, 16 to 256 px) and the version resource through `winresource` 0.1.34 (RTM-D47), `README.md`, `CHANGELOG.md` (0.1.0), and the regenerated `THIRD_PARTY_NOTICES.md`. The start-up ExifTool self-check was built in Phase 4; the README carries the "Made with Slint" badge (LIC-2), closing the open Phase 4 item.
+- Gate evidence:
+  - Package: `scripts/package.ps1` built `dist/Retime-0.1.0-win-x64.zip`: 21 644 153 bytes zipped (20.6 MB), 57 516 604 bytes unpacked (54.9 MB), `retime.exe` 17 394 176 bytes, `retime-cli.exe` 4 699 648 bytes; the SHA-256 goes in the `.sha256` file beside the zip (the zip is not byte-reproducible, so the hash belongs to the build that is published). The zip holds `retime.exe`, `retime-cli.exe`, `exiftool/` (`exiftool.exe`, `exiftool_files/`), `LICENSE`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LICENSES.txt` (179 distinct license texts of the shipped crates, 30 crates carry no license file in their package and are covered by the SPDX table), `README.txt`. The quality gate inside the script ended with `All checks passed.`
+  - Executables: `retime.exe` PE subsystem 2 (Windows GUI), 1 icon group, version information `Retime 0.1.0`; `retime-cli.exe` subsystem 3 (console), `--version` prints `retime-cli 0.1.0`; the script fails on a different value.
+  - Licenses: `scripts/licenses.ps1 -Mode Check` reads `cargo metadata --locked` for `x86_64-pc-windows-msvc`: 331 crates ship (normal dependencies of the two binaries); 162 `MIT OR Apache-2.0`, 46 `MIT`, 28 `Apache-2.0 OR MIT`, 27 `Unicode-3.0`, 12 Slint crates (`GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0`, used under the royalty-free option) and the rest permissive (`Unlicense`, `Zlib`, `BSD-2-Clause`, `BSD-3-Clause`, `BSL-1.0`, `ISC`, `0BSD`, `CC0-1.0`); no copyleft and no unknown license in any shipped crate (`nom-exif` has no SPDX field and a license file with the MIT text, read by the script). The table in `THIRD_PARTY_NOTICES.md` is generated from the tree and the check passes (`matches the dependency tree (331 crates)`).
+  - Clean-folder run, `scripts/verify-package.ps1` (exit 0, `All package checks passed.`; no check failed): unpacked into a new folder under `%TEMP%` with every PATH entry that holds an ExifTool removed (`Get-Command exiftool` empty) and a working directory with no `vendor/` above it. `retime-cli --version` exit 0; cold start 416 ms on the verified run (first start after unpacking; 47 ms and 53 ms in two earlier runs of the same build), warm median of 10 starts 7 ms. `patterns --json` 17 patterns. On the 20-file fixture corpus: `scan` 20 detected of 20; `plan --tz Asia/Bangkok --select all-detected` 20 ok, 20 selected; `apply` without `--yes` and with no terminal exits 2 and writes nothing (all 20 hashes unchanged); `apply --yes` exit 0, 20 written, 0 failed, 4 027 ms including the ExifTool start. Read-back: the JPEG reads `2025:01:05 22:07:23 +07:00` through the bundled ExifTool, its last-write time is unix 1736089643 (22:07:23 at +07:00), the MP4 last-write time is the same and its header date reads `2025-01-05 22:07:23` and `Unchanged` through the native reader, a re-plan shows 14 rows `Unchanged` and 6 `FileTimesOnly`. `undo` exit 0, 20 restored, 0 failed; the four QuickTime files (mp4, mov, 3gp, m4v) are byte-identical, 13 of 20 files are byte-identical in all (undo restores tag values, RTM-D41), every one of the 20 files reads the metadata date it had before the run, the JPEG reads `2020:02:03 04:05:06` again and every last-write time is the one before the run. A copy of `retime-cli.exe` alone, without an `exiftool` folder, exits 3.
+  - Window: `retime.exe` with `RETIME_AUTOTEST=apply-undo` exit 0 in 3 552 ms (scan 20 rows 377 ms, apply 20 written and 0 failed in 895 ms, CSV with BOM and 21 lines, undo 20 restored and 0 failed, rescan 20 rows, `Updated 20 of 20`); with `RETIME_AUTOTEST=preview` and `RETIME_SCREENSHOT` exit 0 in 1 355 ms with a PNG of 190 418 bytes. Both runs are off-screen and not activated, with no input. The window used the bundled ExifTool (no ExifTool anywhere else was reachable). No console window: the PE subsystem is 2 and the visible console windows of the desktop (classic console and Windows Terminal classes), sampled every 50 ms during both runs, gained 0 windows.
+  - Not covered: `package.ps1` and `verify-package.ps1` were run under Windows PowerShell 5.1 only; the verification runs on the build machine in a fresh folder, not on a second user account or a second machine (release checklist, item 3).
+- Release tag: annotated tag `v0.1.0` on the last commit of Phase 6 (local; never pushed).
+
+### Release checklist (needs a person)
+
+Run these on a second, clean Windows 10 or 11 machine or VM with the unpacked zip before publishing; none of them can be checked without real input or hardware this project does not have.
+
+1. Explorer drag and drop: drag a folder from Explorer onto the window; a scan starts (the hook `unstable-winit-030` is built; Spike S2's `droptest.ps1` injects mouse input and was not rerun).
+2. GPU-less start: start `retime.exe` on a VM without GPU drivers (or with `SLINT_BACKEND=winit-software` as the proxy used so far) and confirm the software renderer takes over by itself and the window is usable.
+3. Clean machine: unpack on a machine that never had a Rust, ExifTool or Visual C++ development tool installed; the GUI and CLI start with no prompt and no console flash; check the SmartScreen prompt wording for an unsigned file and note it in the release page.
+4. FAT32 and exFAT file times: on a FAT32 and an exFAT volume (a USB stick or a VHD from an elevated shell), apply with file times on and read the creation, write and access times back; record the rounding (FAT stores write time in 2-second steps) as RTM-D31 asks.
+5. A real camera HEIC: apply to a HEIC from an iPhone or a camera, then open it in the Windows Photos app and in the photo library of choice; the ExifTool `iloc` retry (RTM-D40) is verified on encoder-made files only.
+6. Folder picker parented to the window, and the look at a high-DPI scale other than the build machine's (Phase 4 items).
 
 ## Phase 7: MSI installer (later)
 
@@ -115,7 +135,7 @@ The prototypes under `spikes/` (`s1-engine`, `s2-slint-table`, `s3-patterns-time
 
 ## Final evidence
 
-Spike reports `docs/spikes/S1-write-engines.md`, `docs/spikes/S2-slint-table.md` and `docs/spikes/S3-patterns-time.md`; raw results under `spikes/*/results/`. Product evidence for Phase 0 to Phase 5 is in the gate evidence lines above; final evidence for the product comes after Phase 6.
+Spike reports `docs/spikes/S1-write-engines.md`, `docs/spikes/S2-slint-table.md` and `docs/spikes/S3-patterns-time.md`; raw results under `spikes/*/results/`. Product evidence for Phase 0 to Phase 5 is in the gate evidence lines above; Phase 6 evidence is in its gate evidence above. The product has no open automatic gate item; the release checklist under Phase 6 holds the checks that need a person.
 
 ## Risks
 
@@ -123,4 +143,4 @@ See the Risks and Spikes sections of `retime.hallucination.md`.
 
 ## Next action
 
-Phase 6 can start. Before it: add the "Made with Slint" badge image to the README (LIC-2); a person checks an Explorer drop, the folder picker and the start on a GPU-less VM (Phase 4 manual items). Before a release, measure file times on a FAT32 and an exFAT volume.
+A person works through the release checklist under Phase 6, then the zip and its .sha256 file go on the release page with the Slint badge. Phase 7 (MSI) can start after that. Later-phase items: the extra vendor patterns of RTM-D32 and the DST fold choice of RTM-D21.

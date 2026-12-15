@@ -4,7 +4,7 @@ pack: "retime"
 document: "hallucination"
 status: "draft"
 updated: "2026-12-16"
-code_ref: "f9b7b19"
+code_ref: "611a603"
 ---
 
 # Retime - decisions, open questions and risks
@@ -59,6 +59,7 @@ code_ref: "f9b7b19"
 | RTM-D44 | Command line choices: names, defaults, prompt and exit codes | closed | RTM-D41, RTM-D10 |
 | RTM-D45 | Retry of a file step held by another program | closed | RTM-D40, RTM-D41 |
 | RTM-D46 | Window layout, data folder and test hook | closed | RTM-D28, RTM-D44 |
+| RTM-D47 | Packaging: resource crate, license review rule, zip contents and verification | closed | RTM-D5, RTM-D6, RTM-D7, RTM-D33 |
 ## Closed decisions
 
 Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2026-12. Decisions RTM-D20 to RTM-D33 were closed on 2026-12-15 from the spike reports and each cites its report.
@@ -321,6 +322,12 @@ Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2
 - Decision: (1) The table shows check box, file name, pattern, name date, metadata date, delta, precision and status; folder and writer of PRV-1 are shown in the detail panel of the selected row, and the text filter matches the folder. (2) Logs and the journal sit in `%LOCALAPPDATA%\Retime\`, settings in `%APPDATA%\Retime\settings.json` (JOB-6); `RETIME_DATA_DIR` moves all of them into one folder for scripts and tests. (3) `retime.exe <folder>` scans that folder at start. (4) `RETIME_AUTOTEST` drives fixed flows through the same code paths as the buttons without the confirmation dialogs; while it is set the window opens off-screen and not activated, and `RETIME_SCREENSHOT` saves the window's own `take_snapshot` picture (software renderer) as PNG through the `png` crate already in the tree. (5) Start-up recovery asks first (default Later) and stale temporary files are deleted only after a second Yes (SAF-4, SAF-9). Decided 2026-12-15, Phase 4 build.
 - Why: eight text columns plus the detail panel fit 1300 logical pixels without eliding the dates; scripts must not touch a real profile; a test run must not take the screen, the keyboard or the focus of the person using the machine, so no screen capture and no injected input are used. [agent]
 - Rejected: screen capture with a topmost window (it took the foreground on the owner's screen); injected mouse input for the drop check (same reason). [user]
+### RTM-D47: Packaging, resource crate, license review rule, zip contents and verification
+
+- Decision: (1) The icon and version information of `retime.exe` are embedded by `winresource` 0.1.34 (build dependency of `retime-app`, `=` pinned) from `assets/retime.ico` (PNG frames of 16, 24, 32, 48, 64, 128 and 256 px made from `assets/icon.png`); the version comes from the workspace `Cargo.toml`. (2) `scripts/licenses.ps1` takes the shipped set as the normal-dependency closure of `retime-app` and `retime-cli` for `x86_64-pc-windows-msvc`, evaluates each SPDX expression (OR lower than AND) and accepts a crate when one alternative uses only permissive licenses or `LicenseRef-Slint-Royalty-free-2.0`; a crate with no such alternative is flagged `copyleft` or `unknown` and fails the check; a crate with no SPDX field and a license file holding the MIT text counts as MIT. (3) The table of `THIRD_PARTY_NOTICES.md` is generated and checked against the tree; the zip adds `THIRD_PARTY_LICENSES.txt`, the de-duplicated license files of the shipped crates. (4) The zip holds `retime.exe`, `retime-cli.exe`, `exiftool/`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LICENSES.txt` and `README.txt`, with a `.sha256` file next to it; `package.ps1` builds it and `verify-package.ps1` unpacks it into a fresh `%TEMP%` folder with no ExifTool on PATH. (5) The absence of a console window is checked by the PE subsystem value of `retime.exe` (2) and by sampling the visible console windows of the desktop during the GUI runs. Decided 2026-12-16, Phase 6 build.
+- Why: `winresource` drives the Windows SDK `rc.exe` that a Rust MSVC build already needs, with one call for icon and strings; `embed-resource` would need a hand-written `.rc` file for the same result. Normal dependencies are what is linked into the two executables; build-only crates are not distributed. Slint is offered as `GPL-3.0-only OR` royalty-free `OR` commercial, so a plain "any GPL means copyleft" rule would flag 12 crates that are used under the royalty-free option (RTM-D7). Generating the table removes the drift of the hand-written list of the first notices file. A console process started from a window-subsystem program would flash a console unless it is started hidden, which is why the run samples console windows and not only the header flag. [agent]
+- Rejected: `embed-resource` - needs a separate `.rc` file for the same output. [agent]
+- Not covered: the verification runs on the build machine; a second clean machine is item 3 of the release checklist in the roadmap.
 ## Open questions
 
 None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.

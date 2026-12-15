@@ -4,23 +4,23 @@ pack: "retime"
 document: "sourcecode"
 status: "draft"
 updated: "2026-12-16"
-code_ref: "f9b7b19"
+code_ref: "611a603"
 ---
 
 # Retime - architecture
 
-Implemented for Phase 0 to Phase 3 (workspace, detection, scan, read, plan, writers, journal, undo, report) , Phase 4 (window) and Phase 5 (command line); planned for the rest. Choices were measured by the three spikes (`docs/spikes/`); the spike prototypes under `spikes/` stay as reference and are not workspace members (`exclude = ["spikes"]`).
+Implemented for Phase 0 to Phase 3 (workspace, detection, scan, read, plan, writers, journal, undo, report) , Phase 4 (window), Phase 5 (command line) and Phase 6 (packaging); planned for the rest (the MSI of Phase 7). Choices were measured by the three spikes (`docs/spikes/`); the spike prototypes under `spikes/` stay as reference and are not workspace members (`exclude = ["spikes"]`).
 
 ## Workspace
 
 A Cargo workspace (resolver 2, edition 2021, toolchain 1.100.1 from `rust-toolchain.toml`) with four crates under `crates/`:
 
 - `retime-core`: library, no UI, no console output. All behavior lives here.
-- `retime-app`: Slint GUI executable `retime.exe` (`retime.exe [folder]` scans the folder at start); see the GUI section. `build.rs` compiles `ui/app.slint` with style Fluent. Generated Slint code is wrapped in a module that is exempt from the project lints.
+- `retime-app`: Slint GUI executable `retime.exe` (`retime.exe [folder]` scans the folder at start); see the GUI section. `build.rs` compiles `ui/app.slint` with style Fluent and embeds `assets/retime.ico` and the version resource with `winresource` (RTM-D47). Generated Slint code is wrapped in a module that is exempt from the project lints.
 - `retime-cli`: headless executable `retime-cli.exe` (the name `retime.exe` belongs to the window, PKG-1), built with `clap` derive. Calls the same core functions as the window; modules below, usage and JSON schema in `retime.useguide.md`.
 - `retime-fixtures`: dev crate and `gen-fixtures` binary. Builds tiny synthetic media in pure Rust (no external tool); core tests use it as a dev-dependency.
 
-Other top-level files and folders: `docs/` (this pack and the spike reports), `scripts/` (`fetch-exiftool.ps1`, `check.ps1`, `make-real-fixtures.ps1`; the packaging script comes in Phase 6), `vendor/` (git-ignored, fetched tools), `tests/fixtures/generated/` (git-ignored, written by the fixture crate; `scratch/<test>/` holds one clean folder per test), `dist/` (git-ignored, packaging output), `clippy.toml` (`unwrap` and `print` allowed in tests), `rustfmt.toml` (`max_width = 110`).
+Other top-level files and folders: `docs/` (this pack and the spike reports), `scripts/` (`fetch-exiftool.ps1`, `check.ps1`, `make-real-fixtures.ps1`, `gui-smoke.ps1`, `gui-screenshots.ps1`, and for Phase 6 `package.ps1`, `verify-package.ps1`, `licenses.ps1`; see the Packaging section), `vendor/` (git-ignored, fetched tools), `tests/fixtures/generated/` (git-ignored, written by the fixture crate; `scratch/<test>/` holds one clean folder per test), `dist/` (git-ignored, packaging output), `clippy.toml` (`unwrap` and `print` allowed in tests), `rustfmt.toml` (`max_width = 110`).
 
 Workspace lints: `unsafe_code = "deny"` (allowed only in the private module `winfs`, around `ReplaceFileW` and `GetDiskFreeSpaceExW`), `clippy::unwrap_used`, `dbg_macro` and `todo` denied, `print_stdout` and `print_stderr` warned (the CLI crate allows `print_stdout`). `scripts/check.ps1` runs `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`; on a machine whose execution policy blocks scripts, start it with `-ExecutionPolicy Bypass`.
 
@@ -111,6 +111,13 @@ Pinned exactly in the root `Cargo.toml` (`[workspace.dependencies]`; versions me
 In the manifest since Phase 4: `rfd` `=0.18.0` (folder and save dialogs), `tracing-subscriber` `=0.3.24` (log file of JOB-5; features `fmt`, `std`, `registry`, `ansi`), `png` `=0.18.1` (the window's own screenshot hook; already in the tree through Slint). `chrono` and `little_exif` are not used by Retime code (RTM-D20, RTM-D25). `filetime` only if `std::fs::FileTimes` proves insufficient.
 
 Release profile: `opt-level=3`, `lto="thin"`, `codegen-units=1`, `panic="abort"`, `strip=true`, `#![windows_subsystem = "windows"]` for the GUI (no console; nothing prints with `println!`).
+
+## Packaging
+
+- scripts/package.ps1 [-SkipChecks] [-SkipVerify]: reads the version from [workspace.package], runs check.ps1, licenses.ps1 -Mode Check and (when missing) etch-exiftool.ps1, requires ExifTool 13.68, runs cargo build --release -p retime-app -p retime-cli, checks the PE subsystem (GUI 2, CLI 3), the icon group, the version resource and etime-cli --version, assembles dist/Retime-<version>-win-x64/ (executables, xiftool/, LICENSE, THIRD_PARTY_NOTICES.md, THIRD_PARTY_LICENSES.txt, README.txt), zips it (forward-slash entries, optimal compression), writes <zip>.sha256 and calls erify-package.ps1.
+- scripts/verify-package.ps1 [-Zip path] [-Keep]: unpacks into %TEMP%\retime-verify-<id>, removes ExifTool from PATH, runs the CLI flow and the two window hooks, prints the numbers, exits 1 on a failed check.
+- scripts/licenses.ps1 -Mode Check|Write|Texts|Report: license review and the generated crate table (RTM-D47).
+- Build dependency winresource =0.1.34 (workspace dependency, used by etime-app/build.rs only); the Windows SDK c.exe is needed to build the window.
 
 ## Tests
 
