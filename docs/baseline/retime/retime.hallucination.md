@@ -4,7 +4,7 @@ pack: "retime"
 document: "hallucination"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "0b68d20"
+code_ref: "f6f39eb"
 ---
 
 # Retime - decisions, open questions and risks
