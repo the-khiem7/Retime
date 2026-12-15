@@ -3682,6 +3682,9 @@ dependencies = [
  "anyhow",
  "clap",
  "retime-core",
+ "retime-fixtures",
+ "serde_json",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
