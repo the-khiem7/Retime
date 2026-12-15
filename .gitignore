@@ -1,0 +1,22 @@
+# Rust build output
+/target/
+**/*.rs.bk
+
+# Bundled third-party tools (fetched by scripts, never committed)
+/vendor/
+
+# Packaging output
+/dist/
+
+# Generated test fixtures and scratch data
+/tests/fixtures/generated/
+*.tmp
+
+# Editors and OS
+.vscode/
+.idea/
+.kiro/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store
