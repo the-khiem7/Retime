@@ -102,6 +102,9 @@ pub struct FileOutcome {
     pub warnings: Vec<String>,
     /// Extra ExifTool tries of a HEIF write (RTM-D40); zero for every other file.
     pub retries: u32,
+    /// Extra tries of the replacement of the original after a transient error such as an indexer
+    /// holding the file (RTM-D45); zero for most files.
+    pub replace_retries: u32,
 }
 
 /// The result of a run: the run id that names the journal, and one outcome per selected file.
@@ -251,6 +254,7 @@ struct Done {
     fields: Vec<(String, String, String)>,
     warnings: Vec<String>,
     retries: u32,
+    replace_retries: u32,
 }
 
 impl Run<'_> {
@@ -262,8 +266,10 @@ impl Run<'_> {
 
     fn file(&mut self, idx: usize, row: &PlanRow) -> FileOutcome {
         let base = |outcome: Outcome, done: Option<Done>| {
-            let (fields, warnings, retries) =
-                done.map_or((Vec::new(), Vec::new(), 0), |d| (d.fields, d.warnings, d.retries));
+            let (fields, warnings, retries, replace_retries) = done
+                .map_or((Vec::new(), Vec::new(), 0, 0), |d| {
+                    (d.fields, d.warnings, d.retries, d.replace_retries)
+                });
             FileOutcome {
                 index: idx,
                 path: row.file.path.clone(),
@@ -272,6 +278,7 @@ impl Run<'_> {
                 fields,
                 warnings,
                 retries,
+                replace_retries,
             }
         };
         if !row.engine.writes_metadata() && !self.opts.set_file_times {
@@ -321,12 +328,13 @@ impl Run<'_> {
                 fields,
                 warnings,
                 retries: 0,
+                replace_retries: 0,
             });
         }
         if let Some(j) = self.journal.as_mut() {
             j.begin(&entry).map_err(Failure::clean)?;
         }
-        let retries = match self.perform(row, &nd, &entry) {
+        let (retries, replace_retries) = match self.perform(row, &nd, &entry) {
             Ok(r) => r,
             Err(f) => {
                 if let Some(t) = &entry.temp {
@@ -346,7 +354,7 @@ impl Run<'_> {
         };
         warnings.extend(set_times_checked(path, &wanted));
         if let Some(j) = self.journal.as_mut() {
-            if let Err(e) = j.end_with_retries(entry.seq, EntryStatus::Done, None, retries) {
+            if let Err(e) = j.end_with_counts(entry.seq, EntryStatus::Done, None, retries, replace_retries) {
                 warnings.push(format!(
                     "the journal end record was not written ({e}); the next start rolls this file back"
                 ));
@@ -355,10 +363,16 @@ impl Run<'_> {
         if retries > 0 {
             warnings.push(format!("ExifTool HEIF write retried {retries} times (RTM-D40)"));
         }
+        if replace_retries > 0 {
+            warnings.push(format!(
+                "the file was busy in another program; the replacement was retried {replace_retries} times"
+            ));
+        }
         Ok(Done {
             fields,
             warnings,
             retries,
+            replace_retries,
         })
     }
 
@@ -458,7 +472,7 @@ impl Run<'_> {
         row: &PlanRow,
         nd: &NameDate,
         entry: &JournalEntry,
-    ) -> std::result::Result<u32, Failure> {
+    ) -> std::result::Result<(u32, u32), Failure> {
         let path = row.file.path.as_path();
         let ext = row.file.ext.as_str();
         if let Some(b) = &entry.backup {
@@ -467,7 +481,7 @@ impl Run<'_> {
         let opts = self.opts;
         let zone = &opts.zone;
         match row.engine {
-            Engine::FileTimesOnly => Ok(0),
+            Engine::FileTimesOnly => Ok((0, 0)),
             Engine::QuickTime => {
                 let Some(Op::Quicktime { patch }) = entry.ops.first() else {
                     return Err(Failure::clean("internal: the QuickTime patch is missing"));
@@ -480,7 +494,7 @@ impl Run<'_> {
                     reason: e.to_string(),
                     touched: true,
                 })?;
-                Ok(0)
+                Ok((0, 0))
             }
             Engine::ExifTool => {
                 let temp = entry
@@ -538,8 +552,8 @@ impl Run<'_> {
                         }
                     })
                     .map_err(Failure::clean)?;
-                fsutil::replace(path, &temp).map_err(Failure::clean)?;
-                Ok(retries)
+                let busy = fsutil::replace_counted(path, &temp).map_err(Failure::clean)?;
+                Ok((retries, busy))
             }
             Engine::Audio | Engine::AudioAndQuickTime => {
                 let temp = entry
@@ -571,8 +585,8 @@ impl Run<'_> {
                         r.difference_seconds
                     )));
                 }
-                fsutil::replace(path, &temp).map_err(Failure::clean)?;
-                Ok(0)
+                let busy = fsutil::replace_counted(path, &temp).map_err(Failure::clean)?;
+                Ok((0, busy))
             }
         }
     }
@@ -680,6 +694,7 @@ pub fn apply_with(
                     fields: Vec::new(),
                     warnings: Vec::new(),
                     retries: 0,
+                    replace_retries: 0,
                 };
                 on_file(&o);
                 outcomes.push(o);

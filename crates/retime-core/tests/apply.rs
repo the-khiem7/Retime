@@ -133,6 +133,70 @@ fn undo_reports_one_progress_value_per_file() {
     assert_eq!(undo.restored, 3);
     assert_eq!(*seen.lock().expect("lock"), vec![(0, 3), (1, 3), (2, 3)]);
 }
+/// Opens `p` without delete sharing for `hold`, as an indexer, a sync client or a virus scanner
+/// does for a moment after a file changes (RTM-D45).
+fn hold_open(p: &Path, hold: std::time::Duration) -> std::thread::JoinHandle<()> {
+    use std::os::windows::fs::OpenOptionsExt;
+    let f = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(1 | 2)
+        .open(p)
+        .expect("open");
+    std::thread::spawn(move || {
+        std::thread::sleep(hold);
+        drop(f);
+    })
+}
+
+#[test]
+fn a_file_held_open_for_a_moment_is_written_after_retries() {
+    let (dir, journal) = scratch_pair("busy-short");
+    let zone = bangkok();
+    // A rewriting audio file: its write takes milliseconds, so the replacement meets the handle.
+    let files = write_files(&dir, &["mp3"]);
+    let plan = plan_all(&dir, &zone);
+    let holds: Vec<_> = files
+        .iter()
+        .map(|p| hold_open(p, std::time::Duration::from_millis(400)))
+        .collect();
+    let report = apply(&plan, &apply_opts(&journal, &zone), &JobControl::new()).expect("apply");
+    for h in holds {
+        h.join().expect("join");
+    }
+    assert_eq!(report.written(), 1, "{:?}", report.outcomes);
+    for o in &report.outcomes {
+        assert!(o.replace_retries > 0, "{}: no retry recorded", o.path.display());
+        assert!(o.warnings.iter().any(|w| w.contains("busy")), "{:?}", o.warnings);
+    }
+    let log = read_log(&report.journal.expect("journal")).expect("log");
+    for (l, o) in log.entries.iter().zip(&report.outcomes) {
+        assert_eq!(l.status, EntryStatus::Done);
+        assert_eq!(
+            l.replace_retries, o.replace_retries,
+            "the journal keeps the count"
+        );
+    }
+    assert!(leftovers(&dir).is_empty());
+}
+
+#[test]
+fn a_file_held_open_past_the_cap_fails_and_stays_byte_identical() {
+    let (dir, journal) = scratch_pair("busy-long");
+    let zone = bangkok();
+    let files = write_files(&dir, &["mp3"]);
+    let plan = plan_all(&dir, &zone);
+    let before = bytes(&files[0]);
+    let h = hold_open(&files[0], std::time::Duration::from_millis(4000));
+    let report = apply(&plan, &apply_opts(&journal, &zone), &JobControl::new()).expect("apply");
+    h.join().expect("join");
+    assert_eq!(report.failed(), 1);
+    let Outcome::Failed(reason) = &report.outcomes[0].outcome else {
+        panic!("expected Failed, got {:?}", report.outcomes[0].outcome);
+    };
+    assert!(reason.contains("os error"), "{reason}");
+    assert_eq!(bytes(&files[0]), before);
+    assert!(leftovers(&dir).is_empty(), "the temporary file is deleted");
+}
 #[test]
 fn a_crash_before_the_first_byte_recovers_as_a_no_op() {
     let (dir, journal) = scratch_pair("crash-before-write");

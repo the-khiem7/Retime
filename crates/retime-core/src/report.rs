@@ -216,6 +216,12 @@ impl Report {
                     if o.retries > 0 && r.message.is_empty() {
                         r.message = format!("ExifTool retried {} times", o.retries);
                     }
+                    if o.replace_retries > 0 && r.message.is_empty() {
+                        r.message = format!(
+                            "the file was busy; replacement retried {} times",
+                            o.replace_retries
+                        );
+                    }
                     let mut w: Vec<String> = row.warnings.clone();
                     w.extend(
                         o.warnings

@@ -161,6 +161,9 @@ enum Line {
         /// Extra ExifTool tries of a HEIF write (RTM-D40).
         #[serde(default, skip_serializing_if = "is_zero")]
         retries: u32,
+        /// Extra tries of the file replacement after a transient error (RTM-D45).
+        #[serde(default, skip_serializing_if = "is_zero")]
+        replace_retries: u32,
     },
     Undo {
         seq: u64,
@@ -177,6 +180,8 @@ pub struct LoggedEntry {
     pub message: Option<String>,
     /// Extra ExifTool tries of a HEIF write (RTM-D40).
     pub retries: u32,
+    /// Extra tries of the file replacement after a transient error (RTM-D45).
+    pub replace_retries: u32,
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)]
@@ -283,6 +288,18 @@ impl Journal {
         message: Option<&str>,
         retries: u32,
     ) -> Result<()> {
+        self.end_with_counts(seq, status, message, retries, 0)
+    }
+
+    /// `end_with_retries` with the extra tries of the file replacement (RTM-D45).
+    pub fn end_with_counts(
+        &mut self,
+        seq: u64,
+        status: EntryStatus,
+        message: Option<&str>,
+        retries: u32,
+        replace_retries: u32,
+    ) -> Result<()> {
         let s = match status {
             EntryStatus::Done => "done",
             EntryStatus::RolledBack => "rolled_back",
@@ -294,6 +311,7 @@ impl Journal {
                 status: s.to_string(),
                 message: message.map(str::to_string),
                 retries,
+                replace_retries,
             },
             false,
         )
@@ -333,12 +351,14 @@ pub fn read_log(path: &Path) -> Result<RunLog> {
                 status: EntryStatus::Pending,
                 message: None,
                 retries: 0,
+                replace_retries: 0,
             }),
             Line::End {
                 seq,
                 status,
                 message,
                 retries,
+                replace_retries,
             } => {
                 if let Some(l) = entries.iter_mut().rev().find(|l| l.entry.seq == seq) {
                     l.status = match status.as_str() {
@@ -348,6 +368,7 @@ pub fn read_log(path: &Path) -> Result<RunLog> {
                     };
                     l.message = message;
                     l.retries = retries;
+                    l.replace_retries = replace_retries;
                 }
             }
             Line::Undo { seq, ok, message } => {
