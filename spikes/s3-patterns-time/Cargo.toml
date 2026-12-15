@@ -1,0 +1,51 @@
+[package]
+name = "s3-patterns-time"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Standalone spike project, not a member of any workspace.
+[workspace]
+
+[features]
+default = ["jiff-impl", "chrono-impl"]
+jiff-impl = ["dep:jiff"]
+chrono-impl = ["dep:chrono", "dep:chrono-tz", "dep:iana-time-zone"]
+
+[dependencies]
+regex = "=1.13.2"
+jiff = { version = "=1.1.1", optional = true }
+chrono = { version = "=0.4.46", default-features = false, features = ["std", "clock"], optional = true }
+chrono-tz = { version = "=0.10.4", optional = true }
+iana-time-zone = { version = "=0.1.65", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.101.0", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security"] }
+
+[[bin]]
+name = "patterns"
+path = "src/bin/patterns.rs"
+
+[[bin]]
+name = "tz_jiff"
+path = "src/bin/tz_jiff.rs"
+required-features = ["jiff-impl"]
+
+[[bin]]
+name = "tz_chrono"
+path = "src/bin/tz_chrono.rs"
+required-features = ["chrono-impl"]
+
+[[bin]]
+name = "filetimes"
+path = "src/bin/filetimes.rs"
+
+[[bin]]
+name = "mkmp4"
+path = "src/bin/mkmp4.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
