@@ -26,7 +26,7 @@ use crate::engine::{audio, qt};
 use crate::error::{Error, Result};
 use crate::filetimes::{self, FileTimes};
 use crate::fsutil;
-use crate::job::JobControl;
+use crate::job::{JobControl, Stage};
 use serde::{Deserialize, Serialize};
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
@@ -620,10 +620,17 @@ pub fn undo_with(opts: &UndoOptions, run_id: &str, ctl: &JobControl) -> Result<U
         run_id: format!("{run_id}-u"),
     };
     let mut report = UndoReport::default();
-    for l in log.entries.iter().rev() {
+    let total = log.entries.len();
+    for (n, l) in log.entries.iter().rev().enumerate() {
         if ctl.is_cancelled() {
             break;
         }
+        ctl.report(
+            Stage::Apply,
+            n,
+            total,
+            l.entry.path.file_name().and_then(|f| f.to_str()),
+        );
         match l.status {
             EntryStatus::Done | EntryStatus::Pending => {}
             _ => {

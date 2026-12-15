@@ -120,6 +120,20 @@ fn serde_json_escape(s: &str) -> String {
 }
 
 #[test]
+fn undo_reports_one_progress_value_per_file() {
+    let (dir, journal) = scratch_pair("undo-progress");
+    let zone = bangkok();
+    write_files(&dir, &["mp4", "png", "mp3"]);
+    let plan = plan_all(&dir, &zone);
+    let report = apply(&plan, &apply_opts(&journal, &zone), &JobControl::new()).expect("apply");
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let sink = seen.clone();
+    let ctl = JobControl::new().with_progress(move |p| sink.lock().expect("lock").push((p.done, p.total)));
+    let undo = undo_with(&undo_opts(&journal), &report.run_id, &ctl).expect("undo");
+    assert_eq!(undo.restored, 3);
+    assert_eq!(*seen.lock().expect("lock"), vec![(0, 3), (1, 3), (2, 3)]);
+}
+#[test]
 fn a_crash_before_the_first_byte_recovers_as_a_no_op() {
     let (dir, journal) = scratch_pair("crash-before-write");
     let zone = bangkok();

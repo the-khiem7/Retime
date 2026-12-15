@@ -165,6 +165,17 @@ pub fn current_year() -> i32 {
     i32::from(TimeZone::UTC.to_datetime(Timestamp::now()).year())
 }
 
+/// The IANA names the time zone database offers, sorted, for a zone selector (TZ-1).
+pub fn zone_names() -> Vec<String> {
+    let mut names: Vec<String> = jiff::tz::db()
+        .available()
+        .map(|n| n.as_str().to_string())
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
 /// The newest accepted year: the current year plus 1 (RTM-D22).
 pub fn max_accepted_year() -> i32 {
     current_year() + 1
@@ -389,5 +400,16 @@ mod tests {
     fn year_limit_is_current_plus_one() {
         assert_eq!(max_accepted_year(), current_year() + 1);
         assert!(current_year() >= 2026);
+    }
+
+    #[test]
+    fn zone_names_lists_the_database_sorted_with_the_zones_of_the_spec() {
+        let names = zone_names();
+        assert!(names.len() > 300, "{} names", names.len());
+        assert!(names.windows(2).all(|w| w[0] < w[1]));
+        for n in ["Asia/Bangkok", "Asia/Ho_Chi_Minh", "Europe/Berlin", "UTC"] {
+            assert!(names.iter().any(|x| x == n), "{n} missing");
+        }
+        assert!(names.iter().all(|n| Zone::named(n).is_ok()));
     }
 }
