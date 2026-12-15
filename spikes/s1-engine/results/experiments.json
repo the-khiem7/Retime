@@ -1,0 +1,1159 @@
+[
+  {
+    "exp": "keys",
+    "file": "keys.mov",
+    "keys": "\"2001-02-03T04:05:06+0700\" (len 24)",
+    "moov_at_end": false,
+    "step": "fixture"
+  },
+  {
+    "after": "\"2025-01-05T22:07:23+0700\" (len 24)",
+    "changed_bytes": 9,
+    "exp": "keys",
+    "file": "keys.mov",
+    "outcome": "Patched",
+    "size_delta": 0,
+    "step": "native same length"
+  },
+  {
+    "exp": "keys",
+    "file": "keys.mov",
+    "file_unchanged": true,
+    "outcome": "LengthMismatch { old: 24, new: 25 }",
+    "step": "native longer string"
+  },
+  {
+    "after_native_scan": "\"2025-01-05T22:07:23+0700\" (len 24)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 22:07:23+07:00",
+    "exp": "keys",
+    "file": "keys.mov",
+    "moov_at_end": false,
+    "ms": 13.179400000000001,
+    "payload_same": true,
+    "size_after": 17231,
+    "size_before": 17231,
+    "size_delta": 0,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool same length: 2025:01:05 22:07:23+07:00"
+  },
+  {
+    "exiftool_read": "2025:01:05 22:07:23+07:00",
+    "existing": "2025-01-05T22:07:23+0700",
+    "exp": "keys-shape",
+    "file": "keys.mov",
+    "new": "2025-01-05T22:07:23+0700",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "after_native_scan": "\"2025-01-05T22:07:23.123+0700\" (len 28)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 22:07:23.123+07:00",
+    "exp": "keys",
+    "file": "keys.mov",
+    "moov_at_end": false,
+    "ms": 7.253299999999999,
+    "payload_same": true,
+    "size_after": 17235,
+    "size_before": 17231,
+    "size_delta": 4,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool fractional seconds: 2025:01:05 22:07:23.123+07:00"
+  },
+  {
+    "exiftool_read": "2025:01:05 22:07:23.000+07:00",
+    "existing": "2025-01-05T22:07:23.123+0700",
+    "exp": "keys-shape",
+    "file": "keys.mov",
+    "new": "2025-01-05T22:07:23.000+0700",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "after_native_scan": "\"2025-01-05T15:07:23Z\" (len 20)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 15:07:23Z",
+    "exp": "keys",
+    "file": "keys.mov",
+    "moov_at_end": false,
+    "ms": 7.693099999999999,
+    "payload_same": true,
+    "size_after": 17227,
+    "size_before": 17231,
+    "size_delta": -4,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool UTC Z form: 2025:01:05 15:07:23Z"
+  },
+  {
+    "exiftool_read": "2025:01:05 15:07:23Z",
+    "existing": "2025-01-05T15:07:23Z",
+    "exp": "keys-shape",
+    "file": "keys.mov",
+    "new": "2025-01-05T15:07:23Z",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "exp": "keys",
+    "file": "keys.mp4",
+    "keys": "\"2001-02-03T04:05:06+0700\" (len 24)",
+    "moov_at_end": false,
+    "step": "fixture"
+  },
+  {
+    "after": "\"2025-01-05T22:07:23+0700\" (len 24)",
+    "changed_bytes": 9,
+    "exp": "keys",
+    "file": "keys.mp4",
+    "outcome": "Patched",
+    "size_delta": 0,
+    "step": "native same length"
+  },
+  {
+    "exp": "keys",
+    "file": "keys.mp4",
+    "file_unchanged": true,
+    "outcome": "LengthMismatch { old: 24, new: 25 }",
+    "step": "native longer string"
+  },
+  {
+    "after_native_scan": "\"2025-01-05T22:07:23+0700\" (len 24)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 22:07:23+07:00",
+    "exp": "keys",
+    "file": "keys.mp4",
+    "moov_at_end": false,
+    "ms": 7.4057,
+    "payload_same": true,
+    "size_after": 17188,
+    "size_before": 17188,
+    "size_delta": 0,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool same length: 2025:01:05 22:07:23+07:00"
+  },
+  {
+    "exiftool_read": "2025:01:05 22:07:23+07:00",
+    "existing": "2025-01-05T22:07:23+0700",
+    "exp": "keys-shape",
+    "file": "keys.mp4",
+    "new": "2025-01-05T22:07:23+0700",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "after_native_scan": "\"2025-01-05T22:07:23.123+0700\" (len 28)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 22:07:23.123+07:00",
+    "exp": "keys",
+    "file": "keys.mp4",
+    "moov_at_end": false,
+    "ms": 6.7232,
+    "payload_same": true,
+    "size_after": 17192,
+    "size_before": 17188,
+    "size_delta": 4,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool fractional seconds: 2025:01:05 22:07:23.123+07:00"
+  },
+  {
+    "exiftool_read": "2025:01:05 22:07:23.000+07:00",
+    "existing": "2025-01-05T22:07:23.123+0700",
+    "exp": "keys-shape",
+    "file": "keys.mp4",
+    "new": "2025-01-05T22:07:23.000+0700",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "after_native_scan": "\"2025-01-05T15:07:23Z\" (len 20)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 15:07:23Z",
+    "exp": "keys",
+    "file": "keys.mp4",
+    "moov_at_end": false,
+    "ms": 9.302100000000001,
+    "payload_same": true,
+    "size_after": 17184,
+    "size_before": 17188,
+    "size_delta": -4,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool UTC Z form: 2025:01:05 15:07:23Z"
+  },
+  {
+    "exiftool_read": "2025:01:05 15:07:23Z",
+    "existing": "2025-01-05T15:07:23Z",
+    "exp": "keys-shape",
+    "file": "keys.mp4",
+    "new": "2025-01-05T15:07:23Z",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "exp": "keys",
+    "file": "keys-faststart.mp4",
+    "keys": "\"2001-02-03T04:05:06+0700\" (len 24)",
+    "moov_at_end": false,
+    "step": "fixture"
+  },
+  {
+    "after": "\"2025-01-05T22:07:23+0700\" (len 24)",
+    "changed_bytes": 9,
+    "exp": "keys",
+    "file": "keys-faststart.mp4",
+    "outcome": "Patched",
+    "size_delta": 0,
+    "step": "native same length"
+  },
+  {
+    "exp": "keys",
+    "file": "keys-faststart.mp4",
+    "file_unchanged": true,
+    "outcome": "LengthMismatch { old: 24, new: 25 }",
+    "step": "native longer string"
+  },
+  {
+    "after_native_scan": "\"2025-01-05T22:07:23+0700\" (len 24)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 22:07:23+07:00",
+    "exp": "keys",
+    "file": "keys-faststart.mp4",
+    "moov_at_end": false,
+    "ms": 7.1078,
+    "payload_same": true,
+    "size_after": 17188,
+    "size_before": 17188,
+    "size_delta": 0,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool same length: 2025:01:05 22:07:23+07:00"
+  },
+  {
+    "exiftool_read": "2025:01:05 22:07:23+07:00",
+    "existing": "2025-01-05T22:07:23+0700",
+    "exp": "keys-shape",
+    "file": "keys-faststart.mp4",
+    "new": "2025-01-05T22:07:23+0700",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "after_native_scan": "\"2025-01-05T22:07:23.123+0700\" (len 28)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 22:07:23.123+07:00",
+    "exp": "keys",
+    "file": "keys-faststart.mp4",
+    "moov_at_end": false,
+    "ms": 7.4358,
+    "payload_same": true,
+    "size_after": 17192,
+    "size_before": 17188,
+    "size_delta": 4,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool fractional seconds: 2025:01:05 22:07:23.123+07:00"
+  },
+  {
+    "exiftool_read": "2025:01:05 22:07:23.000+07:00",
+    "existing": "2025-01-05T22:07:23.123+0700",
+    "exp": "keys-shape",
+    "file": "keys-faststart.mp4",
+    "new": "2025-01-05T22:07:23.000+0700",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "after_native_scan": "\"2025-01-05T15:07:23Z\" (len 20)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 15:07:23Z",
+    "exp": "keys",
+    "file": "keys-faststart.mp4",
+    "moov_at_end": false,
+    "ms": 7.353,
+    "payload_same": true,
+    "size_after": 17184,
+    "size_before": 17188,
+    "size_delta": -4,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool UTC Z form: 2025:01:05 15:07:23Z"
+  },
+  {
+    "exiftool_read": "2025:01:05 15:07:23Z",
+    "existing": "2025-01-05T15:07:23Z",
+    "exp": "keys-shape",
+    "file": "keys-faststart.mp4",
+    "new": "2025-01-05T15:07:23Z",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "exp": "keys",
+    "file": "clip.mov",
+    "keys": "absent",
+    "moov_at_end": true,
+    "step": "fixture"
+  },
+  {
+    "after": "absent",
+    "changed_bytes": 0,
+    "exp": "keys",
+    "file": "clip.mov",
+    "outcome": "Absent",
+    "size_delta": 0,
+    "step": "native same length"
+  },
+  {
+    "exp": "keys",
+    "file": "clip.mov",
+    "file_unchanged": true,
+    "outcome": "Absent",
+    "step": "native longer string"
+  },
+  {
+    "after_native_scan": "\"2025-01-05T22:07:23+0700\" (len 24)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 22:07:23+07:00",
+    "exp": "keys",
+    "file": "clip.mov",
+    "moov_at_end": true,
+    "ms": 7.4467,
+    "payload_same": true,
+    "size_after": 17231,
+    "size_before": 17087,
+    "size_delta": 144,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool same length: 2025:01:05 22:07:23+07:00"
+  },
+  {
+    "exiftool_read": "2025:01:05 22:07:23+07:00",
+    "existing": "2025-01-05T22:07:23+0700",
+    "exp": "keys-shape",
+    "file": "clip.mov",
+    "new": "2025-01-05T22:07:23+0700",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "after_native_scan": "\"2025-01-05T22:07:23.123+0700\" (len 28)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 22:07:23.123+07:00",
+    "exp": "keys",
+    "file": "clip.mov",
+    "moov_at_end": true,
+    "ms": 9.4076,
+    "payload_same": true,
+    "size_after": 17235,
+    "size_before": 17087,
+    "size_delta": 148,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool fractional seconds: 2025:01:05 22:07:23.123+07:00"
+  },
+  {
+    "exiftool_read": "2025:01:05 22:07:23.000+07:00",
+    "existing": "2025-01-05T22:07:23.123+0700",
+    "exp": "keys-shape",
+    "file": "clip.mov",
+    "new": "2025-01-05T22:07:23.000+0700",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "after_native_scan": "\"2025-01-05T15:07:23Z\" (len 20)",
+    "decoder_errors": "",
+    "exiftool_read": "2025:01:05 15:07:23Z",
+    "exp": "keys",
+    "file": "clip.mov",
+    "moov_at_end": true,
+    "ms": 7.3326,
+    "payload_same": true,
+    "size_after": 17227,
+    "size_before": 17087,
+    "size_delta": 140,
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "step": "exiftool UTC Z form: 2025:01:05 15:07:23Z"
+  },
+  {
+    "exiftool_read": "2025:01:05 15:07:23Z",
+    "existing": "2025-01-05T15:07:23Z",
+    "exp": "keys-shape",
+    "file": "clip.mov",
+    "new": "2025-01-05T15:07:23Z",
+    "outcome": "Patched",
+    "payload_same": true,
+    "size_unchanged": true
+  },
+  {
+    "exp": "damaged",
+    "file": "bad-trak.mp4",
+    "file_unchanged": true,
+    "patch_result": "refused: damaged atom 'trak' at 15402: size 16777215 exceeds parent end 17036"
+  },
+  {
+    "exp": "damaged",
+    "file": "truncated.mp4",
+    "file_unchanged": true,
+    "patch_result": "refused: damaged atom 'moov' at 15286: size 1750 exceeds parent end 15330"
+  },
+  {
+    "exp": "damaged",
+    "file": "not-iso.mp4",
+    "file_unchanged": true,
+    "patch_result": "refused: damaged atom ' is ' at 0: size 1952999795 exceeds parent end 63"
+  },
+  {
+    "all_fields": "mvhd:2025:01:05 15:07:23/2025:01:05 15:07:23 tkhd:2025:01:05 15:07:23/2025:01:05 15:07:23 mdhd:2025:01:05 15:07:23/2025:01:05 15:07:23 tkhd:2025:01:05 15:07:23/2025:01:05 15:07:23 mdhd:2025:01:05 15:07:23/2025:01:05 15:07:23",
+    "exp": "qt-timezone",
+    "input": "2025:01:05 22:07:23",
+    "option": "QuickTimeUTC=1",
+    "process_tz": "system (UTC+07:00)",
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "stored_utc_mvhd_creation": "2025:01:05 15:07:23"
+  },
+  {
+    "all_fields": "mvhd:2025:01:05 22:07:23/2025:01:05 22:07:23 tkhd:2025:01:05 22:07:23/2025:01:05 22:07:23 mdhd:2025:01:05 22:07:23/2025:01:05 22:07:23 tkhd:2025:01:05 22:07:23/2025:01:05 22:07:23 mdhd:2025:01:05 22:07:23/2025:01:05 22:07:23",
+    "exp": "qt-timezone",
+    "input": "2025:01:05 22:07:23",
+    "option": "no option",
+    "process_tz": "system (UTC+07:00)",
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "stored_utc_mvhd_creation": "2025:01:05 22:07:23"
+  },
+  {
+    "all_fields": "mvhd:2025:01:05 22:07:23/2025:01:05 22:07:23 tkhd:2025:01:05 22:07:23/2025:01:05 22:07:23 mdhd:2025:01:05 22:07:23/2025:01:05 22:07:23 tkhd:2025:01:05 22:07:23/2025:01:05 22:07:23 mdhd:2025:01:05 22:07:23/2025:01:05 22:07:23",
+    "exp": "qt-timezone",
+    "input": "2025:01:05 22:07:23",
+    "option": "QuickTimeUTC=1",
+    "process_tz": "UTC0",
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "stored_utc_mvhd_creation": "2025:01:05 22:07:23"
+  },
+  {
+    "all_fields": "mvhd:2025:01:05 22:07:23/2025:01:05 22:07:23 tkhd:2025:01:05 22:07:23/2025:01:05 22:07:23 mdhd:2025:01:05 22:07:23/2025:01:05 22:07:23 tkhd:2025:01:05 22:07:23/2025:01:05 22:07:23 mdhd:2025:01:05 22:07:23/2025:01:05 22:07:23",
+    "exp": "qt-timezone",
+    "input": "2025:01:05 22:07:23",
+    "option": "no option",
+    "process_tz": "UTC0",
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "stored_utc_mvhd_creation": "2025:01:05 22:07:23"
+  },
+  {
+    "all_fields": "mvhd:2025:01:06 03:07:23/2025:01:06 03:07:23 tkhd:2025:01:06 03:07:23/2025:01:06 03:07:23 mdhd:2025:01:06 03:07:23/2025:01:06 03:07:23 tkhd:2025:01:06 03:07:23/2025:01:06 03:07:23 mdhd:2025:01:06 03:07:23/2025:01:06 03:07:23",
+    "exp": "qt-timezone",
+    "input": "2025:01:05 22:07:23",
+    "option": "QuickTimeUTC=1",
+    "process_tz": "EST5EDT",
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "stored_utc_mvhd_creation": "2025:01:06 03:07:23"
+  },
+  {
+    "all_fields": "mvhd:2025:01:05 22:07:23/2025:01:05 22:07:23 tkhd:2025:01:05 22:07:23/2025:01:05 22:07:23 mdhd:2025:01:05 22:07:23/2025:01:05 22:07:23 tkhd:2025:01:05 22:07:23/2025:01:05 22:07:23 mdhd:2025:01:05 22:07:23/2025:01:05 22:07:23",
+    "exp": "qt-timezone",
+    "input": "2025:01:05 22:07:23",
+    "option": "no option",
+    "process_tz": "EST5EDT",
+    "stderr": "",
+    "stdout": "1 image files updated",
+    "stored_utc_mvhd_creation": "2025:01:05 22:07:23"
+  },
+  {
+    "engine": "exiftool",
+    "exiftool_validate": "[ExifTool]      Validate                        : 2 Warnings | [ExifTool]      Warning                         : Missing required JPEG ExifIFD tag 0xa002 ExifImageWidth | [ExifTool]      Warning                         : Missing required JPEG ExifIFD tag 0xa003 ExifImageHeight ",
+    "exp": "validate",
+    "file": "image.jpg",
+    "png_chunks": ""
+  },
+  {
+    "engine": "exiftool",
+    "exiftool_validate": "[ExifTool]      Validate                        : OK ",
+    "exp": "validate",
+    "file": "image.png",
+    "png_chunks": "IHDR,eXIf,IDAT,IEND"
+  },
+  {
+    "engine": "exiftool",
+    "exiftool_validate": "[ExifTool]      Validate                        : 2 Warnings (all minor) | [ExifTool]      Warning                         : [minor] ExifIFD tag 0x9101 ComponentsConfiguration is not allowed in TIFF | [ExifTool]      Warning                         : [minor] Missing required TIFF ExifIFD tag 0xa000 FlashpixVersion ",
+    "exp": "validate",
+    "file": "image.tiff",
+    "png_chunks": ""
+  },
+  {
+    "engine": "exiftool",
+    "exiftool_validate": "[ExifTool]      Validate                        : OK ",
+    "exp": "validate",
+    "file": "image.webp",
+    "png_chunks": ""
+  },
+  {
+    "engine": "exiftool",
+    "exiftool_validate": "[ExifTool]      Validate                        : OK ",
+    "exp": "validate",
+    "file": "lossy.webp",
+    "png_chunks": ""
+  },
+  {
+    "engine": "exiftool",
+    "exiftool_validate": "[ExifTool]      Validate                        : OK ",
+    "exp": "validate",
+    "file": "image.heic",
+    "png_chunks": ""
+  },
+  {
+    "engine": "exiftool",
+    "exiftool_validate": "[ExifTool]      Validate                        : OK ",
+    "exp": "validate",
+    "file": "image.avif",
+    "png_chunks": ""
+  },
+  {
+    "engine": "little_exif",
+    "exiftool_validate": "[ExifTool]      Validate                        : 6 Warnings | [ExifTool]      Warning                         : Missing required JPEG ExifIFD tag 0x9000 ExifVersion | [ExifTool]      Warning                         : Missing required JPEG ExifIFD tag 0x9101 ComponentsConfiguration | [ExifTool]      Warning                         : Missing required JPEG ExifIFD tag 0xa001 ColorSpace | [ExifTool]      Warning                         : Missing required JPEG ExifIFD tag 0xa002 ExifImageWidth | [ExifTool]      Warning                         : Missing required JPEG ExifIFD tag 0xa003 ExifImageHeight | [ExifTool]      Warning                         : Missing required JPEG IFD0 tag 0x0213 YCbCrPositioning ",
+    "exp": "validate",
+    "file": "image.jpg",
+    "png_chunks": ""
+  },
+  {
+    "engine": "little_exif",
+    "exiftool_validate": "[ExifTool]      Validate                        : 1 Warning (minor) | [ExifTool]      Warning                         : [minor] Non-standard EXIF in PNG Raw profile type exif chunk ",
+    "exp": "validate",
+    "file": "image.png",
+    "png_chunks": "IHDR,zTXt,IDAT,IEND"
+  },
+  {
+    "engine": "little_exif",
+    "exiftool_validate": "[ExifTool]      Validate                        : 3 Warnings | [ExifTool]      Warning                         : Missing required TIFF ExifIFD tag 0x9000 ExifVersion | [ExifTool]      Warning                         : Missing required TIFF ExifIFD tag 0xa000 FlashpixVersion | [ExifTool]      Warning                         : Missing required TIFF ExifIFD tag 0xa001 ColorSpace ",
+    "exp": "validate",
+    "file": "image.tiff",
+    "png_chunks": ""
+  },
+  {
+    "engine": "little_exif",
+    "exiftool_validate": "[ExifTool]      Validate                        : OK ",
+    "exp": "validate",
+    "file": "image.webp",
+    "png_chunks": ""
+  },
+  {
+    "engine": "little_exif",
+    "exiftool_validate": "[ExifTool]      Validate                        : OK ",
+    "exp": "validate",
+    "file": "lossy.webp",
+    "png_chunks": ""
+  },
+  {
+    "engine": "little_exif",
+    "exiftool_validate": "[ExifTool]      Validate                        : OK ",
+    "exp": "validate",
+    "file": "image.heic",
+    "png_chunks": ""
+  },
+  {
+    "engine": "little_exif",
+    "exiftool_validate": "[ExifTool]      Validate                        : OK ",
+    "exp": "validate",
+    "file": "image.avif",
+    "png_chunks": ""
+  },
+  {
+    "as_zTXt_chunk": true,
+    "chunks": "IHDR,zTXt,IDAT,IEND",
+    "exiftool": "[ExifTool]      Validate                        : 1 Warning (minor) | [ExifTool]      Warning                         : [minor] Non-standard EXIF in PNG Raw profile type exif chunk | [ExifIFD]       DateTimeOriginal                : 2025:01:05 22:07:23 ",
+    "exp": "little-png",
+    "nom_exif": "err: no exif data found in this file",
+    "write": "Ok(())"
+  },
+  {
+    "as_zTXt_chunk": false,
+    "chunks": "IHDR,zTXt,IDAT,IEND",
+    "exiftool": "[ExifTool]      Validate                        : 1 Warning (minor) | [ExifTool]      Warning                         : [minor] Non-standard EXIF in PNG Raw profile type exif chunk | [ExifIFD]       DateTimeOriginal                : 2025:01:05 22:07:23 ",
+    "exp": "little-png",
+    "nom_exif": "err: no exif data found in this file",
+    "write": "Ok(())"
+  },
+  {
+    "exp": "lofty-sizes",
+    "file": "tone.mp3",
+    "ogg_pages_after": 0,
+    "ogg_pages_before": 0,
+    "sizes_original_then_3_writes": [
+      8608,
+      9629,
+      9629,
+      9629
+    ]
+  },
+  {
+    "exp": "lofty-sizes",
+    "file": "tone.flac",
+    "ogg_pages_after": 0,
+    "ogg_pages_before": 0,
+    "sizes_original_then_3_writes": [
+      20343,
+      20352,
+      20352,
+      20352
+    ]
+  },
+  {
+    "exp": "lofty-sizes",
+    "file": "tone.ogg",
+    "ogg_pages_after": 5,
+    "ogg_pages_before": 3,
+    "sizes_original_then_3_writes": [
+      5256,
+      13419,
+      13419,
+      13419
+    ]
+  },
+  {
+    "exp": "lofty-sizes",
+    "file": "tone.m4a",
+    "ogg_pages_after": 0,
+    "ogg_pages_before": 0,
+    "sizes_original_then_3_writes": [
+      10012,
+      10021,
+      10021,
+      10021
+    ]
+  },
+  {
+    "exp": "lofty-sizes",
+    "file": "tone.wav",
+    "ogg_pages_after": 0,
+    "ogg_pages_before": 0,
+    "sizes_original_then_3_writes": [
+      88278,
+      89350,
+      89350,
+      89350
+    ]
+  },
+  {
+    "exp": "large",
+    "note": "exiftool result",
+    "raw": "mvhd:2025:01:05 15:07:23/2025:01:05 15:07:23 tkhd:2025:01:05 15:07:23/2025:01:05 15:07:23 mdhd:2025:01:05 15:07:23/2025:01:05 15:07:23",
+    "size_after": 61518752,
+    "size_before": 61518752,
+    "stdout": "1 image files updated"
+  },
+  {
+    "exiftool_cold_ms": {
+      "all": [
+        564.8282,
+        557.3225000000001,
+        563.7785
+      ],
+      "median": 563.7785,
+      "min": 557.3225000000001
+    },
+    "exiftool_stay_open_ms": {
+      "all": [
+        111.1969,
+        108.6641,
+        94.98230000000001,
+        86.82520000000001,
+        82.3362
+      ],
+      "median": 94.98230000000001,
+      "min": 82.3362
+    },
+    "exp": "large",
+    "file_bytes": 61518752,
+    "native_no_fsync_ms": {
+      "all": [
+        0.363,
+        0.3726,
+        0.306,
+        0.3755,
+        0.4185
+      ],
+      "median": 0.3726,
+      "min": 0.306
+    },
+    "native_with_fsync_ms": {
+      "all": [
+        35.8444,
+        39.957699999999996,
+        41.120799999999996,
+        72.9642,
+        34.8144
+      ],
+      "median": 39.957699999999996,
+      "min": 34.8144
+    }
+  },
+  {
+    "exp": "large-audio",
+    "file": "long.mp3",
+    "lofty_ms": [
+      5.3202,
+      6.027,
+      9.2233
+    ],
+    "payload_same": true,
+    "size_after": 19202131,
+    "size_before": 19201110
+  },
+  {
+    "cold_all_ms": [
+      461.5425,
+      519.6674,
+      520.611,
+      535.8151,
+      547.843
+    ],
+    "cold_median_ms": 520.611,
+    "exp": "cold-vs-stay-open",
+    "file": "image.jpg",
+    "stay_open_all_ms": [
+      7.1818,
+      7.7315,
+      8.7025,
+      8.894,
+      10.4144
+    ],
+    "stay_open_median_ms": 8.7025
+  },
+  {
+    "cold_all_ms": [
+      463.785,
+      466.1964,
+      468.9261,
+      478.47650000000004,
+      566.2552
+    ],
+    "cold_median_ms": 468.9261,
+    "exp": "cold-vs-stay-open",
+    "file": "image.heic",
+    "stay_open_all_ms": [
+      6.8937,
+      7.0339,
+      7.429200000000001,
+      7.792000000000001,
+      8.0701
+    ],
+    "stay_open_median_ms": 7.429200000000001
+  },
+  {
+    "cold_all_ms": [
+      422.92289999999997,
+      441.8895,
+      453.9151,
+      464.3119,
+      670.9279
+    ],
+    "cold_median_ms": 453.9151,
+    "exp": "cold-vs-stay-open",
+    "file": "clip.mp4",
+    "stay_open_all_ms": [
+      10.5219,
+      10.7338,
+      12.2012,
+      18.2516,
+      29.6929
+    ],
+    "stay_open_median_ms": 12.2012
+  },
+  {
+    "exiftool_ver_cold_ms": 387.8896,
+    "exp": "throughput",
+    "jpeg_write_200": {
+      "cold_process_50_files_total_ms": 27868.222299999998,
+      "cold_process_ms_per_file": 557.3644459999999,
+      "stay_open_one_command_200_args_total_ms": 1460.4047,
+      "stay_open_one_command_per_file_total_ms": 1632.1829
+    },
+    "read_200_one_command_ms": 816.2492,
+    "stay_open_1000_files_per_s": 89.5576962113745,
+    "stay_open_1000_files_total_ms": 11165.986200000001,
+    "stay_open_200_files_per_s": 122.53528694608919,
+    "ver_output": "13.68"
+  },
+  {
+    "exiftool_dates": "",
+    "exp": "q7",
+    "format": "jpg",
+    "ms": 0.0,
+    "msg": "",
+    "nom_exif": "err: no exif data found in this file",
+    "size_after": 1049,
+    "size_before": 1049,
+    "size_delta": 0,
+    "variant": "none"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23",
+    "exp": "q7",
+    "format": "jpg",
+    "ms": 12.7737,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 1347,
+    "size_before": 1049,
+    "size_delta": 298,
+    "variant": "exif"
+  },
+  {
+    "exiftool_dates": "XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "jpg",
+    "ms": 7.381,
+    "msg": "1 image files updated",
+    "nom_exif": "err: malformed jpeg segment: Tag",
+    "size_after": 4312,
+    "size_before": 1049,
+    "size_delta": 3263,
+    "variant": "xmp"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23; XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "jpg",
+    "ms": 12.8862,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 4610,
+    "size_before": 1049,
+    "size_delta": 3561,
+    "variant": "exif+xmp"
+  },
+  {
+    "exiftool_dates": "",
+    "exp": "q7",
+    "format": "png",
+    "ms": 0.0,
+    "msg": "",
+    "nom_exif": "err: no exif data found in this file",
+    "size_after": 3265,
+    "size_before": 3265,
+    "size_delta": 0,
+    "variant": "none"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23",
+    "exp": "q7",
+    "format": "png",
+    "ms": 13.399899999999999,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 3513,
+    "size_before": 3265,
+    "size_delta": 248,
+    "variant": "exif"
+  },
+  {
+    "exiftool_dates": "XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "png",
+    "ms": 8.3513,
+    "msg": "1 image files updated",
+    "nom_exif": "err: no exif data found in this file",
+    "size_after": 4105,
+    "size_before": 3265,
+    "size_delta": 840,
+    "variant": "xmp"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23; XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "png",
+    "ms": 17.9181,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 4353,
+    "size_before": 3265,
+    "size_delta": 1088,
+    "variant": "exif+xmp"
+  },
+  {
+    "exiftool_dates": "PNG:CreationTime=2025:01:05 22:07:23",
+    "exp": "q7",
+    "format": "png",
+    "ms": 11.1913,
+    "msg": "1 image files updated",
+    "nom_exif": "err: no exif data found in this file",
+    "size_after": 3310,
+    "size_before": 3265,
+    "size_delta": 45,
+    "variant": "pngtime"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23; PNG:CreationTime=2025:01:05 22:07:23",
+    "exp": "q7",
+    "format": "png",
+    "ms": 14.2552,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 3558,
+    "size_before": 3265,
+    "size_delta": 293,
+    "variant": "exif+pngtime"
+  },
+  {
+    "exiftool_dates": "",
+    "exp": "q7",
+    "format": "tiff",
+    "ms": 0.0,
+    "msg": "",
+    "nom_exif": "",
+    "size_after": 9426,
+    "size_before": 9426,
+    "size_delta": 0,
+    "variant": "none"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23",
+    "exp": "q7",
+    "format": "tiff",
+    "ms": 12.0021,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 9636,
+    "size_before": 9426,
+    "size_delta": 210,
+    "variant": "exif"
+  },
+  {
+    "exiftool_dates": "XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "tiff",
+    "ms": 8.491200000000001,
+    "msg": "1 image files updated",
+    "nom_exif": "",
+    "size_after": 12668,
+    "size_before": 9426,
+    "size_delta": 3242,
+    "variant": "xmp"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23; XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "tiff",
+    "ms": 9.315999999999999,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 12878,
+    "size_before": 9426,
+    "size_delta": 3452,
+    "variant": "exif+xmp"
+  },
+  {
+    "exiftool_dates": "",
+    "exp": "q7",
+    "format": "webp",
+    "ms": 0.0,
+    "msg": "",
+    "nom_exif": "err: no exif data found in this file",
+    "size_after": 164,
+    "size_before": 164,
+    "size_delta": 0,
+    "variant": "none"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23",
+    "exp": "q7",
+    "format": "webp",
+    "ms": 13.2864,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 434,
+    "size_before": 164,
+    "size_delta": 270,
+    "variant": "exif"
+  },
+  {
+    "exiftool_dates": "XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "webp",
+    "ms": 7.5127,
+    "msg": "1 image files updated",
+    "nom_exif": "err: no exif data found in this file",
+    "size_after": 3420,
+    "size_before": 164,
+    "size_delta": 3256,
+    "variant": "xmp"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23; XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "webp",
+    "ms": 11.7134,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 3672,
+    "size_before": 164,
+    "size_delta": 3508,
+    "variant": "exif+xmp"
+  },
+  {
+    "exiftool_dates": "",
+    "exp": "q7",
+    "format": "heic",
+    "ms": 0.0,
+    "msg": "",
+    "nom_exif": "err: malformed iso-bmff box: no exif offset in meta box",
+    "size_after": 751,
+    "size_before": 751,
+    "size_delta": 0,
+    "variant": "none"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23",
+    "exp": "q7",
+    "format": "heic",
+    "ms": 10.437899999999999,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 1058,
+    "size_before": 751,
+    "size_delta": 307,
+    "variant": "exif"
+  },
+  {
+    "exiftool_dates": "XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "heic",
+    "ms": 8.3633,
+    "msg": "1 image files updated",
+    "nom_exif": "err: malformed iso-bmff box: no exif offset in meta box",
+    "size_after": 4062,
+    "size_before": 751,
+    "size_delta": 3311,
+    "variant": "xmp"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23; XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "heic",
+    "ms": 11.9564,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 4357,
+    "size_before": 751,
+    "size_delta": 3606,
+    "variant": "exif+xmp"
+  },
+  {
+    "exiftool_dates": "",
+    "exp": "q7",
+    "format": "avif",
+    "ms": 0.0,
+    "msg": "",
+    "nom_exif": "err: malformed iso-bmff box: no exif offset in meta box",
+    "size_after": 645,
+    "size_before": 645,
+    "size_delta": 0,
+    "variant": "none"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23",
+    "exp": "q7",
+    "format": "avif",
+    "ms": 9.6859,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 952,
+    "size_before": 645,
+    "size_delta": 307,
+    "variant": "exif"
+  },
+  {
+    "exiftool_dates": "XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "avif",
+    "ms": 9.2803,
+    "msg": "1 image files updated",
+    "nom_exif": "err: malformed iso-bmff box: no exif offset in meta box",
+    "size_after": 3956,
+    "size_before": 645,
+    "size_delta": 3311,
+    "variant": "xmp"
+  },
+  {
+    "exiftool_dates": "Composite:SubSecCreateDate=2025:01:05 22:07:23+07:00; Composite:SubSecDateTimeOriginal=2025:01:05 22:07:23+07:00; Composite:SubSecModifyDate=2025:01:05 22:07:23+07:00; ExifIFD:CreateDate=2025:01:05 22:07:23; ExifIFD:DateTimeOriginal=2025:01:05 22:07:23; ExifIFD:OffsetTime=+07:00; ExifIFD:OffsetTimeDigitized=+07:00; ExifIFD:OffsetTimeOriginal=+07:00; IFD0:ModifyDate=2025:01:05 22:07:23; XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "avif",
+    "ms": 10.5173,
+    "msg": "1 image files updated",
+    "nom_exif": "CreateDate=2025-01-05T22:07:23+07:00; DateTimeOriginal=2025-01-05T22:07:23+07:00; ModifyDate=2025-01-05T22:07:23+07:00; OffsetTime=+07:00; OffsetTimeDigitized=+07:00; OffsetTimeOriginal=+07:00",
+    "size_after": 4251,
+    "size_before": 645,
+    "size_delta": 3606,
+    "variant": "exif+xmp"
+  },
+  {
+    "exiftool_dates": "",
+    "exp": "q7",
+    "format": "gif",
+    "ms": 0.0,
+    "msg": "",
+    "nom_exif": "err: unsupported media format",
+    "size_after": 2854,
+    "size_before": 2854,
+    "size_delta": 0,
+    "variant": "none"
+  },
+  {
+    "exiftool_dates": "",
+    "exp": "q7",
+    "format": "gif",
+    "ms": 4.3223,
+    "msg": "0 image files updated |     1 image files unchanged",
+    "nom_exif": "err: unsupported media format",
+    "size_after": 2854,
+    "size_before": 2854,
+    "size_delta": 0,
+    "variant": "exif"
+  },
+  {
+    "exiftool_dates": "XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "gif",
+    "ms": 10.193900000000001,
+    "msg": "1 image files updated",
+    "nom_exif": "err: unsupported media format",
+    "size_after": 6356,
+    "size_before": 2854,
+    "size_delta": 3502,
+    "variant": "xmp"
+  },
+  {
+    "exiftool_dates": "XMP-exif:DateTimeOriginal=2025:01:05 22:07:23+07:00; XMP-photoshop:DateCreated=2025:01:05 22:07:23+07:00; XMP-xmp:CreateDate=2025:01:05 22:07:23+07:00; XMP-xmp:ModifyDate=2025:01:05 22:07:23+07:00",
+    "exp": "q7",
+    "format": "gif",
+    "ms": 6.5847,
+    "msg": "1 image files updated",
+    "nom_exif": "err: unsupported media format",
+    "size_after": 6356,
+    "size_before": 2854,
+    "size_delta": 3502,
+    "variant": "exif+xmp"
+  }
+]
