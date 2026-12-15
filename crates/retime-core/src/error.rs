@@ -56,9 +56,21 @@ pub enum Error {
     #[error("time conversion failed: {0}")]
     Time(String),
 
-    /// The step is declared in the API but implemented in a later phase.
-    #[error("{what} is not implemented yet ({phase})")]
-    NotImplemented { what: &'static str, phase: &'static str },
+    /// A write was refused or did not take effect; the original file is unchanged.
+    #[error("write failed for {path}: {reason}")]
+    WriteFailed { path: PathBuf, reason: String },
+
+    /// The read-back of a written file did not match the intended value.
+    #[error("verification failed for {path}: {reason}")]
+    VerifyFailed { path: PathBuf, reason: String },
+
+    /// A file differs from what the journal recorded, so an undo would overwrite foreign changes.
+    #[error("{path} changed since the run: {reason}")]
+    Changed { path: PathBuf, reason: String },
+
+    /// The journal cannot be read or written.
+    #[error("journal error: {0}")]
+    Journal(String),
 }
 
 impl Error {
