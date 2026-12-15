@@ -4,7 +4,7 @@ pack: "retime"
 document: "hallucination"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "3ce3df0"
+code_ref: "d4f6c8d"
 ---
 
 # Retime - decisions, open questions and risks
@@ -16,8 +16,8 @@ code_ref: "3ce3df0"
 | RTM-D1 | Product name | closed | - |
 | RTM-D2 | Windows only | closed | RTM-D4 |
 | RTM-D3 | English UI and docs | closed | - |
-| RTM-D4 | Hybrid write engine | closed | RTM-D5, RTM-D13, RTM-Q6 |
-| RTM-D5 | ExifTool bundled, fetched by script | closed | RTM-D4, RTM-D7 |
+| RTM-D4 | Hybrid write engine | closed, amended by RTM-D29 | RTM-D5, RTM-D13, RTM-D25, RTM-D29 |
+| RTM-D5 | ExifTool bundled, fetched by script | closed | RTM-D4, RTM-D7, RTM-D33 |
 | RTM-D6 | Portable zip first, MSI later | closed | RTM-D5 |
 | RTM-D7 | Licensing | closed | RTM-D5 |
 | RTM-D8 | Audio in scope | closed | RTM-D4 |
@@ -25,26 +25,30 @@ code_ref: "3ce3df0"
 | RTM-D10 | Backup default: journal only | closed | RTM-D4 |
 | RTM-D11 | Selection rule for differing dates | closed | RTM-D12 |
 | RTM-D12 | Definition of a bogus date | closed | RTM-D11 |
-| RTM-D13 | QuickTime modification time equals name date | closed | RTM-D4 |
-| RTM-D14 | Keys creation date only when present | closed | RTM-D13, RTM-Q5 |
+| RTM-D13 | QuickTime modification time equals name date | closed | RTM-D4, RTM-D29 |
+| RTM-D14 | Keys creation date only when present | closed | RTM-D13, RTM-D24 |
 | RTM-D15 | Pattern winner by specificity | closed | RTM-D18 |
 | RTM-D16 | Widened extension list | closed | RTM-D4 |
 | RTM-D17 | Version 1 feature scope | closed | - |
 | RTM-D18 | Vendor patterns and epoch patterns | closed | RTM-D15 |
 | RTM-D19 | Date-only precision class | closed | RTM-D11, RTM-D18 |
-| RTM-Q1 | Time library: chrono or jiff | open | RTM-Q2 |
-| RTM-Q2 | Ambiguous local times at DST changes | open | RTM-Q1 |
-| RTM-Q3 | Accepted year range | open | - |
-| RTM-Q4 | Hidden files in scans | open | - |
-| RTM-Q5 | Keys date string of different length | open | RTM-D14 |
-| RTM-Q6 | Replace ExifTool by a Rust image writer | open | RTM-D4 |
-| RTM-Q7 | XMP dates for images | open | RTM-Q6 |
-| RTM-Q8 | Tolerance for "metadata equals name date" | open | RTM-D11 |
-| RTM-Q9 | Slint table scale | open | - |
-
+| RTM-D20 | Time library is jiff 1.1.1 | closed | RTM-D21, RTM-Q1 |
+| RTM-D21 | Ambiguous local times at DST changes | closed | RTM-D20, RTM-Q2 |
+| RTM-D22 | Accepted year range | closed | RTM-D12, RTM-Q3 |
+| RTM-D23 | Hidden and system files | closed | RTM-D11, RTM-Q4 |
+| RTM-D24 | Keys date string in the shape of the existing one | closed | RTM-D14, RTM-Q5 |
+| RTM-D25 | ExifTool stays the image writer | closed | RTM-D4, RTM-Q6 |
+| RTM-D26 | EXIF dates for images, PNG creation time chunk, no XMP | closed | RTM-D25, RTM-Q7 |
+| RTM-D27 | Equality of metadata and name date | closed | RTM-D11, RTM-Q8 |
+| RTM-D28 | Slint GUI stack and table scale | closed | RTM-D17, RTM-Q9 |
+| RTM-D29 | QuickTime dates only by the native patch, UTC from the chosen zone | closed | RTM-D4, RTM-D13, RTM-D14 |
+| RTM-D30 | Detection regex fixes and tie-break rules | closed | RTM-D15 |
+| RTM-D31 | File times set last, by attribute-only handle | closed | RTM-D4 |
+| RTM-D32 | Extra vendor patterns after version 1 | closed | RTM-D18 |
+| RTM-D33 | ExifTool package: renamed executable, mirror fallback, pinned hash | closed | RTM-D5 |
 ## Closed decisions
 
-All decisions were taken by the project owner (tag `[user]`), in 2026-12.
+Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2026-12. Decisions RTM-D20 to RTM-D33 were closed on 2026-12-15 from the spike reports and each cites its report.
 
 ### RTM-D1: Product name
 
@@ -67,7 +71,7 @@ All decisions were taken by the project owner (tag `[user]`), in 2026-12.
 - Decision: bundled ExifTool 13.68 writes HEIC and image formats (JPEG, PNG, TIFF, WebP, GIF); native Rust patches QuickTime dates in place (`mvhd`, `tkhd`, `mdhd`, fixed width, UTC epoch 1904) for MP4, MOV and 3GP; `lofty` writes audio date tags; file times use `std::fs::FileTimes`; ExifTool and `lofty` writes go to a temp file, are re-read and verified, then replace the original; every write is journaled for undo. Decided 2026-12 [user].
 - Why: no single Rust crate covers HEIC and every image format at ExifTool's level, while rewriting a 111 MiB video to change six fixed-width fields is wasteful and risky [user].
 - What breaks if ignored: whole-file rewrites of large videos, formats silently not written, no way back.
-- Related: spike S1 compares a pure-Rust image writer (`little_exif`) with ExifTool to decide whether ExifTool can later be dropped (RTM-Q6).
+- Related: RTM-D25 (ExifTool stays the image writer); RTM-D29 moves every QuickTime date write to the native patch and adds M4V and M4A to it.
 
 ### RTM-D5: ExifTool bundled and fetched by script
 
@@ -150,52 +154,88 @@ All decisions were taken by the project owner (tag `[user]`), in 2026-12.
 - Decision: names carrying only a date are matched and labeled `date only`. If the current metadata date is on the same calendar day, its time of day is kept and the file counts as matching; otherwise the time is 12:00:00 local. Selection follows RTM-D11 and RTM-D12. Decided 2026-12-15 [user].
 - Why: WhatsApp classic names are common and carry the right day; noon limits the damage of a time-zone shift to the same day [user].
 
+### RTM-D20: Time library is jiff 1.1.1
+
+- Decision: `jiff` 1.1.1 holds dates, zones and offsets, pinned exactly in `Cargo.toml`; the `time` module wraps `jiff` only. Closes RTM-Q1. Decided 2026-12-15, spike S3 (`docs/spikes/S3-patterns-time.md`, section 6).
+- Why: identical instants, offsets and wall times to `chrono` 0.4.46 with `chrono-tz` on all 26 cases; reads the Windows zone itself and honours `TZ`; reports gap and fold kinds in the same call; 5 extra crates against 21; 840,704 against 1,474,048 bytes for a time-only binary. [agent]
+- Rejected: `chrono` with `chrono-tz` and `iana-time-zone` - valid but needs about 8 lines of gap handling and 16 more crates.
+- Note: a Vietnamese machine resolves to `Asia/Bangkok` (Windows id `SE Asia Standard Time`); the zone control shows the resolved IANA name and offset and lets the user pick `Asia/Ho_Chi_Minh`. The two differ before 1975.
+
+### RTM-D21: Ambiguous local times at DST changes
+
+- Decision: a repeated local time takes the earlier occurrence; a skipped local time moves forward by the length of the gap (30 minutes at Lord Howe, 1 hour elsewhere); both mark the row with a warning derived from the `Fold` or `Gap` kind. This is the `jiff` `compatible` disambiguation. The EXIF wall text is rendered from the resulting instant in the zone, so text and `OffsetTime*` agree. Closes RTM-Q2. Decided 2026-12-15, spike S3 (`docs/spikes/S3-patterns-time.md`, section 6).
+- Why: confirmed on Berlin, New York and Lord Howe (`2025-03-30 02:30` becomes `03:30 +02:00`; `2025-10-26 02:30` becomes 00:30Z at `+02:00`). [agent]
+- Later, not version 1: pick the fold occurrence closest to an existing valid metadata instant.
+
+### RTM-D22: Accepted year range
+
+- Decision: a name year is accepted from 1970 up to the current year plus 1, checked after the calendar. Closes RTM-Q3. Decided 2026-12-15, spike S3 (`docs/spikes/S3-patterns-time.md`, section 6).
+- Why: random 14-digit ids pass the calendar and clock in 0.254 % of cases; the range cuts that to 0.00176 %; a lower bound of 2000 gains one false hit in 100,000 ids and rejects real scanned archives; 1970 matches the epoch patterns and SEL-2. A machine with a wrong clock moves the upper bound; the help text says so. [agent]
+
+### RTM-D23: Hidden and system files
+
+- Decision: hidden and system files are scanned and flagged `hidden` (HIDDEN or SYSTEM attribute, or a name starting with a dot); hidden rows are not preselected by SEL-2 and are selected only by the user (select all, select flagged); a setting "include hidden and system files" is on by default. Closes RTM-Q4. Decided 2026-12-15, spike S3 (`docs/spikes/S3-patterns-time.md`, section 6).
+- Why: `read_dir` lists them and `set_times` works on them; dot-prefixed companions (`._IMG_...`, `.trashed-...`) match patterns without the attribute; files the user cannot see in Explorer must not be written by default. A protected folder such as `System Volume Information` fails with error 5 and is a scan error (SCN-6). [agent]
+
+### RTM-D24: Keys date string in the shape of the existing one
+
+- Decision: the native patch builds the new `Keys:CreationDate` string in the shape of the string already in the file (same fraction digits, same zone style `Z`, `+HHMM`, `+HH:MM`, `+HH` or none) and patches it in place; when the existing string has no recognised shape, that one string stays, the six atom fields are written and the row gets a warning. ExifTool is never used for this key. Closes RTM-Q5. Decided 2026-12-15, spike S1 (`docs/spikes/S1-write-engines.md`, Answers).
+- Why: all 12 cases (24, 28 and 20 byte forms on 4 files) were patched in place with the size unchanged and identical payload; a longer string is refused with `LengthMismatch`; ExifTool adds the key to files that lack it (+144 bytes), which RTM-D14 forbids. [agent]
+
+### RTM-D25: ExifTool stays the image writer
+
+- Decision: ExifTool 13.68 stays the image writer in version 1 and later; no pure-Rust image writer replaces it. Closes RTM-Q6. Decided 2026-12-15, spike S1 (`docs/spikes/S1-write-engines.md`, Answers).
+- Why: `little_exif` 0.6.23 (0.3 to 0.8 ms per file against 5 to 16 ms warm ExifTool) has no GIF or BMP writer; writes PNG EXIF as a non-standard `zTXt` "Raw profile" chunk that `nom-exif` and the Windows shell do not read; its TIFF output is rejected by `nom-exif` and its JPEG and TIFF output lacks required ExifIFD tags (6 and 3 validator warnings against 2); it cannot write XMP or `PNG:CreationTime`; HEIC was verified on a minimal container only; warm ExifTool handles 10 000 files in about 1 to 3 minutes. [agent]
+- Revisit only if ExifTool must be dropped for a reason other than speed.
+
+### RTM-D26: EXIF dates for images, PNG creation time chunk, no XMP
+
+- Decision: images get EXIF dates and `OffsetTime*`; PNG also gets `PNG:CreationTime`; GIF gets XMP because it has no EXIF; no other image gets XMP. Closes RTM-Q7. Decided 2026-12-15, spike S1 (`docs/spikes/S1-write-engines.md`, Answers).
+- Why: EXIF alone makes the Windows shell show "Date taken" for JPEG, TIFF, WebP, HEIC and AVIF; XMP alone shows it only for JPEG and TIFF; XMP adds about 3.3 KB per file; PNG shows a date only with the `PNG:CreationTime` chunk. [agent]
+- Not measured: Google Photos, OneDrive and iCloud; revisit when one is shown to prefer XMP.
+
+### RTM-D27: Equality of metadata and name date
+
+- Decision: metadata equals the name date when both are the same whole second after zone conversion, with no tolerance; fractional seconds in existing metadata (`SubSecTimeOriginal`) are truncated, not rounded. The 1-second tolerance of SAF-1 stays; it compares a read-back with the value just written. Closes RTM-Q8. Decided 2026-12-15, spike S3 (`docs/spikes/S3-patterns-time.md`, section 6).
+- Why: every writer produces whole seconds; a tolerance of 1 second or more hides real differences between consecutive burst files (`...220723` and `...220724`). [agent]
+
+### RTM-D28: Slint GUI stack and table scale
+
+- Decision: Slint 1.19.1 with the `renderer-femtovg` and `renderer-software` features (winit picks; software is the fallback; no Skia); a custom `ListView` row component with a header row, not `StandardTableView`; a custom `slint::Model` over a Rust-owned `Vec<RowData>` with a `Vec<u32>` view and an inverse position map; progress coalesced to at most one `slint::invoke_from_event_loop` call every 50 ms; cancel by `AtomicBool` checked per file; folder drop through `unstable-winit-030` and `WindowEvent::DroppedFile`, with the folder picker (`rfd`) and the pasted path as the stable path; no paging. Closes RTM-Q9. Decided 2026-12-15, spike S2 (`docs/spikes/S2-slint-table.md`, Answers).
+- Why: at 50 000 rows femtovg renders a scrolling frame in 1.3 to 1.8 ms of CPU on average (max 5.2 ms) at 57 to 60 fps; filters apply in about 11 ms end to end and sorts in 20 to 70 ms; 22 to 25 MB for 50 000 rows (about 450 B per row); a 50 ms feed costs under 1 ms per handler call and cancel finished within 7 ms. Skia costs +8 MB exe and +85 MB idle memory with slow first frames. The custom row holds what `StandardListViewItem` (text only) cannot: a real check box per row (SEL-4), status styling, a row detail action, a folder column. The custom model filters in 2 to 4 ms against 9 to 17 ms for the built-in `FilterModel` and needs no second copy of the rows. [agent]
+- What breaks if ignored: Slint's `DropArea` receives no OS file drags, so a drop target built on it never fires; per-row posting costs one wake-up per row; the winit hook is tied to winit 0.30 and breaks on a Slint upgrade, so `slint` is pinned exactly (`=1.19.1`) and the drop check runs on each upgrade.
+
+### RTM-D29: QuickTime dates only by the native patch, UTC from the chosen zone
+
+- Decision: QuickTime dates (`mvhd`, `tkhd`, `mdhd` and `Keys:CreationDate`) of MP4, MOV, 3GP, M4V and M4A are written only by the native in-place patch, with the UTC instant computed by Retime from the chosen zone. ExifTool never writes QuickTime dates and is never called with `-api QuickTimeUTC`. ExifTool writes images and serves as the batch read fallback; `lofty` writes audio; file times are set last. Amends RTM-D4 (M4V and M4A join the native patch; ExifTool no longer writes video dates) and fixes the TZ-3 rule. Decided 2026-12-15, spikes S1 (`docs/spikes/S1-write-engines.md`) and S3 (`docs/spikes/S3-patterns-time.md`, section 6).
+- Why: S1 measured that `QuickTimeUTC=1` converts with the zone of the ExifTool process (22:07:23 written as 15:07:23, 22:07:23 or 03:07:23 UTC under three process zones), and S3 measured that without the option the text is stored verbatim and an offset is ignored; so neither path honours the zone the user chose. The native patch takes about 1 ms per file and writes 40 bytes on a 61.5 MB video where ExifTool copies the whole file (82 to 95 ms warm), and it keeps the layout (ExifTool moved `moov` and broke `nom-exif` reads of two files). [agent]
+- Rejected: S3's proposal to call ExifTool with `-api QuickTimeUTC=1` and an explicit offset - S1's measurement shows the option still uses the process zone for naive values and rewrites whole files; S1's variant of UTC text with no option - correct atoms but a full rewrite and layout changes.
+- What breaks if ignored: video dates stored in the zone of the machine running ExifTool, not the chosen one.
+
+### RTM-D30: Detection regex fixes and tie-break rules
+
+- Decision: case-insensitive literal groups are written `(?i-u:...)` so Unicode folding never matches (U+017F against `s`); detection searches again from one character after the start of each match so adjacent tokens sharing a boundary character are all found; ties of equal span length are broken by table order, then by the earlier position in the stem; calendar and clock are checked before the year range; year `0000` is `InvalidDate` and year 1969 is `OutOfRange`; when candidates fail for different reasons the reason of the failed candidate with the longest span is reported; a 12-hour WhatsApp name with a date is `date only` through pattern 17; a bare 13-digit number inside the epoch range is accepted and SEL-1 is its guard. Decided 2026-12-15, spike S3 (`docs/spikes/S3-patterns-time.md`, section 4.1, findings F1 to F6).
+- Why: 121 cases, 120 pass with the table as written and 121 with the fix; the one failure was `ſcreenshot 2025-06-29 020900.png` matching `screenshot-space`; without the stepping rule the two dates of `20250105_220723_20250106_080000` collapse to one candidate; `1234567890123.jpg` cannot be told from a real millisecond epoch name. [agent]
+- What breaks if ignored: non-ASCII letters match literal words; second tokens in a name are lost.
+
+### RTM-D31: File times set last, by an attribute-only handle
+
+- Decision: file times (creation, last write, last access) are set as the very last operation on the final file, after the read-back verification, through a handle opened with access mode `FILE_WRITE_ATTRIBUTES` (0x100) so a read-only file needs no attribute change. Decided 2026-12-15, spike S3 (`docs/spikes/S3-patterns-time.md`, section 4.4).
+- Why: a rename over the original resets all three times; `ReplaceFileW` keeps the creation time but takes the other two from the temp file; any read moves the access time; a data append through another handle resets write and access time; a normal write open fails on a read-only file with error 5. Open, `set_times` and close cost 394 us per file (10 000 files in 4 to 8 seconds); whole-second inputs read back exactly; 1601-01-01 00:00:00 is refused by the standard library. [agent]
+- Not verified: FAT32 and exFAT (no such volume was available); a Phase 3 gate covers them.
+
+### RTM-D32: Extra vendor patterns after version 1
+
+- Decision: patterns for `WIN_20250105_22_07_23_Pro.jpg` (`(?i-u:WIN_)` Y Mo D `_` H `_` Mi `_` S), `signal-2025-01-05-22-07-23-123.jpg`, and the Vietnamese Windows screenshot prefix `Ảnh chụp màn hình ` as a second prefix of pattern 6 are a later-phase item, not version 1; these names stay `NoPattern` in version 1 and users add them as custom patterns (DET-9). Decided 2026-12-15, spike S3 (`docs/spikes/S3-patterns-time.md`, section 4.1).
+- Why: suggested by S3 but neither built nor tested there; version 1 keeps the 17 tested patterns of RTM-D18. [agent]
+
+### RTM-D33: ExifTool package, renamed executable, mirror fallback, pinned hash
+
+- Decision: the fetch script takes `https://exiftool.org/exiftool-13.68_64.zip` first and falls back to `https://downloads.sourceforge.net/project/exiftool/exiftool-13.68_64.zip` with a download-tool user agent; verifies SHA-256 `5A8826D52ECBF52147AD97326B00B35E00168B83FA068931F11BE3984295B7BF` (11 282 226 bytes); copies `exiftool(-k).exe` to `exiftool.exe` next to `exiftool_files/` under `vendor/exiftool/`; runs `-ver` and fails unless it prints `13.68`. Decided 2026-12-15, spikes S1 (`docs/spikes/S1-write-engines.md`, Setup) and S3 (`docs/spikes/S3-patterns-time.md`, sections 2 and 4.3).
+- Why: the main-site link answered 404 at the time of the spikes; the hash comes from the checksum list published at exiftool.org and matched a SourceForge download; the `-k` executable waits for a key press when started without arguments; a request with the default `Invoke-WebRequest` agent returns an HTML page. [agent]
 ## Open questions
 
-### RTM-Q1: Time library, chrono or jiff
-
-- Question: which crate holds dates, zones and offsets.
-- Recommendation: `jiff`, because it models zones and ambiguous times directly and reads the system zone; confirm in Spike S3 and pin after `cargo search`. Fallback is `chrono` with a zone source.
-
-### RTM-Q2: Ambiguous local times at DST changes
-
-- Question: how to map a local time that is skipped or repeated.
-- Recommendation: a repeated hour takes the first (earlier) occurrence; a skipped time moves forward by the gap; both show a warning on the row.
-
-### RTM-Q3: Accepted year range
-
-- Question: which years a name may carry.
-- Recommendation: 1970 up to the current year plus 1 (the introduction uses this as the proposed range). QuickTime fields start at 1904 but 1970 is the practical lower bound.
-
-### RTM-Q4: Hidden files in scans
-
-- Question: include hidden and system files.
-- Recommendation: include and flag them as hidden, so nothing is silently skipped.
-
-### RTM-Q5: Keys date string of different length
-
-- Question: what to do when the new `Keys:CreationDate` text is not the same length as the existing string, so an in-place patch is impossible.
-- Recommendation: leave that one string unchanged, write the six atom fields, and mark the row with a warning; do not rewrite the file for it.
-
-### RTM-Q6: Replace ExifTool by a Rust image writer
-
-- Question: whether a pure-Rust writer such as `little_exif` can replace ExifTool for images.
-- Recommendation: keep ExifTool for version 1; decide from Spike S1 results on JPEG, PNG, TIFF, WebP, GIF and HEIC fixtures (correctness, round trip, speed).
-
-### RTM-Q7: XMP dates for images
-
-- Question: whether images also get XMP `CreateDate` next to EXIF.
-- Recommendation: EXIF only in version 1 (GIF uses XMP because it has no EXIF); revisit when a target library is shown to prefer XMP.
-
-### RTM-Q8: Tolerance for "metadata equals name date"
-
-- Question: how many seconds of difference still count as equal.
-- Recommendation: equal to the second after zone conversion; any difference of 1 second or more is "differs".
-
-### RTM-Q9: Slint table scale
-
-- Question: whether Slint 1.19 handles a table of tens of thousands of rows with a background progress feed.
-- Recommendation: answer by Spike S2 before building the GUI; fall back to paging if frame time exceeds 16 ms at 50 000 rows.
+None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
 
 ## Risks
 
@@ -211,7 +251,7 @@ All decisions were taken by the project owner (tag `[user]`), in 2026-12.
   - Whole-file rewrite, no progress, no cancel, leftover temp files: WRT-3, SAF-6, SAF-9, JOB-1, JOB-2.
   - No backup, no undo, no dry run: SAF-4, SAF-5, PRV-6.
   - Success counted without checking the tool result: SAF-3, JOB-4.
-  - Format coverage assumed: the capability matrix and Spike S1.
+  - Format coverage assumed: the capability matrix, measured by Spike S1.
   - The same file detected and parsed several times: DET-8.
   - Sub-second noise in times: TZ-6.
   - Silent enumeration errors and skipped hidden files: SCN-6, SCN-7.
@@ -222,10 +262,14 @@ All decisions were taken by the project owner (tag `[user]`), in 2026-12.
   - Missing license file, tests and versioning: LIC-1, TST-1 to TST-4, PKG-5.
 - Technical risks:
   - ExifTool Windows package layout and console windows: run it with no console window and test the layout in the zip (PKG-2).
-  - `FileTimesExt` creation-time setting must be verified on the installed toolchain (Spike S3).
-  - ExifTool QuickTime date handling may need `QuickTimeUTC`; verify on fixtures (Spike S3).
-  - Slint table scale and progress feed (Spike S2).
-  - `lofty` rewrites files; verify tag round trips per format (Spike S1).
+  - File times on FAT32 and exFAT are unverified (Spike S3 had only NTFS volumes); FAT stores last write with 2-second resolution and years from 1980, so `set_times` may truncate or fail; the read-back of SAF-3 covers file times (Phase 3 gate).
+  - The last access time moves on any read of the file, including verification and later scans; file times are set after the last read (RTM-D31).
+  - HEIC was written and read back on a minimal synthetic container only; a camera-made or real-encoder file is a Phase 3 gate (Spike S1).
+  - `nom-exif` 3.8.0 misreads version 1 `mvhd` as 1904, fails on a JPEG with XMP and no EXIF, answers `unsupported media format` for an M4V or M4A whose `moov` ExifTool moved, and has no reader for GIF, BMP, MP3, FLAC, OGG, WAV, AAC or AVI; those reads go to the ExifTool batch (READ-1).
+  - The folder drop hook `unstable-winit-030` is tied to winit 0.30 and can break on a Slint upgrade; `slint` is pinned exactly and the drop check reruns on each upgrade (RTM-D28).
+  - Whether Slint falls back from femtovg to the software renderer when OpenGL is missing is untested (Phase 4 gate).
+  - A system-zone machine in Vietnam resolves to `Asia/Bangkok`; dates before 1975 differ from `Asia/Ho_Chi_Minh` (RTM-D20).
+  - `lofty` rewrites files and adds an ID3v2 chunk to WAV by default; the explicit RIFF INFO tag adds 6 bytes (WRT-5).
   - A QuickTime file with a damaged atom tree must be refused, not patched.
   - A name date that is wrong while the metadata date is right is handled only by the selection rule, not by detection.
   - Metadata read in one zone and name time in another can make many rows look "mismatched"; the zone column and tooltip must make the zone visible.
@@ -233,6 +277,8 @@ All decisions were taken by the project owner (tag `[user]`), in 2026-12.
 
 ## Spikes
 
-- Spike S1, engine comparison: on synthetic JPEG, PNG, TIFF, WebP, GIF, HEIC, HEIF, AVIF, MP3, FLAC, OGG, M4A, WAV fixtures compare ExifTool and `little_exif` (images) and `lofty` (audio) for write correctness, round trip, speed and file size change. Output: the filled capability matrix and the answer to RTM-Q6.
-- Spike S2, Slint 1.19 table: a throw-away window with 50 000 rows, sorting, filtering, and a background worker pushing progress through `slint::invoke_from_event_loop`. Output: frame time and memory figures and the answer to RTM-Q9.
-- Spike S3, pattern set, time zone and file times: run every example of DET-15 and DET-16 against the pattern table; check ExifTool QuickTime date behavior with and without `QuickTimeUTC`; set creation, write and access times with `FileTimesExt` on NTFS; test Vietnamese names and a path longer than 260 characters. Output: the fixed pattern table, TZ-3 and the answers to RTM-Q1 and RTM-Q2.
+All three spikes are finished; their reports are the evidence for RTM-D20 to RTM-D33. The prototypes under `spikes/` stay as reference and are not workspace members.
+
+- Spike S1, engine comparison: `docs/spikes/S1-write-engines.md`. Filled the capability matrix; answered RTM-Q5, RTM-Q6, RTM-Q7 (RTM-D24 to RTM-D26); measured the QuickTime date behavior behind RTM-D29. Open: HEIC from a real encoder; `webm`, `mpg`, `mpeg` not measured.
+- Spike S2, Slint 1.19 table: `docs/spikes/S2-slint-table.md`. Answered RTM-Q9 (RTM-D28). Open: the folder picker was not opened interactively; the About popup was not inspected visually; software-renderer fallback without OpenGL untested.
+- Spike S3, pattern set, time zone and file times: `docs/spikes/S3-patterns-time.md`. Answered RTM-Q1 to RTM-Q4 and RTM-Q8 (RTM-D20 to RTM-D23, RTM-D27); produced RTM-D30 to RTM-D32. Open: FAT32 and exFAT file times.
