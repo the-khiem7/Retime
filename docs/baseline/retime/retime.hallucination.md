@@ -4,7 +4,7 @@ pack: "retime"
 document: "hallucination"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "8bfc116"
+code_ref: "55b2ce5"
 ---
 
 # Retime - decisions, open questions and risks
@@ -56,6 +56,7 @@ code_ref: "8bfc116"
 | RTM-D41 | Journal format, undo by values, recovery | closed | RTM-D10, RTM-D31 |
 | RTM-D42 | ExifTool write command and success rule | closed | RTM-D25, RTM-D26, RTM-D38 |
 | RTM-D43 | Encoder-made HEIC and AVIF fixtures | closed | RTM-D39 |
+| RTM-D44 | Command line choices: names, defaults, prompt and exit codes | closed | RTM-D41, RTM-D10 |
 ## Closed decisions
 
 Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2026-12. Decisions RTM-D20 to RTM-D33 were closed on 2026-12-15 from the spike reports and each cites its report.
@@ -299,6 +300,13 @@ Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2
 - Decision: `tests/fixtures/real/photo.heic` (3 286 bytes, Windows HEIF Image Extension through WIC) and `tests/fixtures/real/photo.avif` (650 bytes, libaom through ffmpeg 8.1) are committed and serve the HEIC, HEIF and AVIF rows of the round-trip tests; `scripts/make-real-fixtures.ps1` regenerates them. Amends RTM-D39 for these two files only. Decided 2026-12-15, Phase 3 build.
 - Why: TST-5 needs a file from a real encoder; ffmpeg 8.1 has `libx265` but no HEIF muxer, and the WIC HEIF encoder produced a complete HEIF container; the files are synthetic gradients and test patterns, under the 50 KB limit. [agent]
 
+### RTM-D44: Command line choices
+
+- Decision: (1) the executable is `retime-cli.exe`; `retime.exe` is the window (PKG-1). (2) `--recursive` is off by default (the window has it on); `--backup` is an alias of `--keep-original`. (3) `--select default` keeps the plan's SEL preselection, `all-detected` selects every selectable row, `mismatched` selects every selectable row whose metadata date differs from the name date (flagged rows included, matching rows excluded). (4) `apply` asks `Write N files? [y/N]` only on a terminal; only `y` or `yes` writes; No ends with exit code 4 and the text `Cancelled, nothing written.`; no terminal and no `--yes` or `--dry-run` is exit code 2 with a message naming both flags; `--dry-run` asks nothing. (5) Recovery of an interrupted run at the start of a real `apply`: `--recover` rolls back without asking, `--no-recover` skips, otherwise a terminal is asked (default No) and a non-terminal gets a note on stderr and no roll back; stale temporary files are deleted only after a Yes or `--yes`. (6) Exit code 1 is only for failed files (apply, undo) and run-time failures; scan errors are listed and give 0; a failure that ends a command before it starts is classified by error (usage 2, ExifTool 3, cancelled 4). (7) `--json` prints one document per command with a `schema` number (documented in `retime.useguide.md`); `run_id` is null for a dry run. (8) Ctrl+C and Ctrl+Break set the cancel flag through `SetConsoleCtrlHandler` in one `unsafe` module; the run ends after the file in hand. (9) The environment variable `RETIME_ASSUME_INTERACTIVE` makes a piped stdin count as a terminal, so tests can drive the prompt. Decided 2026-12-15, Phase 5 build.
+- Why: a headless tool that writes should reach no further than asked (non-recursive) and never write on a default of Yes; exit code 4 for No lets a script that pipes an answer tell that nothing was written (CLI-3); the roll back of a recovery changes files, so it needs consent like an apply does (SAF-4, SAF-9); `windows-sys` is already a dependency, so Ctrl+C needs no extra crate; a test cannot allocate a console input, so the prompt needs one switch to run end to end. [agent]
+- Rejected: a `ctrl-c` crate (a new dependency for one handler); exit code 0 for No (a script cannot tell a skipped write from a done one); an automatic roll back at start (writes without asking).
+- Note: `plan` and `apply` check ExifTool before any work (PKG-2) and exit with 3; `scan`, `patterns`, `test-name` and `undo --list` need none.
+
 ## Open questions
 
 None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
@@ -346,6 +354,7 @@ None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
   - The year bound reads the system clock in UTC; a machine with a wrong clock moves it (RTM-D22).
   - Undo restores values, not copies (RTM-D41): an image or audio file whose tags another tool changed after the run is refused with `Changed` and left as it is; only the `_original` option (off by default) restores a file byte for byte.
   - Logging to `%LOCALAPPDATA%\Retime\logs\` (JOB-5) is not built yet; the core emits `tracing` events and the binaries install the subscriber in Phase 4 and Phase 5.
+  - The command line has no log file yet (JOB-5): it prints notes and failures on stderr, and the core `tracing` events (DET-11) are not collected by the binary. The progress line, the colour and the Ctrl+C handler are tested as text, flag and signal behaviour, not on an interactive console window.
   - `scripts/check.ps1` needs `-ExecutionPolicy Bypass` where the machine policy blocks scripts, and the ExifTool tests need `vendor/exiftool/exiftool.exe`, which the script fetches.
 
 ## Spikes

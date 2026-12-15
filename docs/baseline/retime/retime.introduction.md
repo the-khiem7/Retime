@@ -4,14 +4,14 @@ pack: "retime"
 document: "introduction"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "8bfc116"
+code_ref: "55b2ce5"
 ---
 
 # Retime - introduction and requirements
 
 ## Current truth
 
-Retime is a product in development. The repository holds a Cargo workspace (`crates/retime-core`, `retime-app`, `retime-cli`, `retime-fixtures`), the ExifTool fetch script, the check script, this pack, the spike reports under `docs/spikes/` and the spike prototypes under `spikes/` (reference only, not workspace members). The three spikes (write engines, Slint table, patterns and time) are finished and their results are folded into the requirements below. Implemented and tested: platform and scan rules (PLT-5 for scan and read, SCN-1 to SCN-9), detection (DET-1 to DET-9, DET-12 to DET-16; DET-11 as trace events), the selection and status rules of the plan (SEL-1 to SEL-6, PRV-2, PRV-4 and PRV-5 as core data, DET-13), reading (READ-1, SEL-5), the time zone rules (TZ-1, TZ-4 to TZ-6 in `time`) the test rules TST-1, TST-2 and TST-4 for read and scan, and, in the core library, writing and safety (WRT-1 to WRT-9, TZ-2, TZ-3, SAF-1 to SAF-9), the background apply job (JOB-1, JOB-2, JOB-4), the dry run (PRV-6) and the report model with CSV export (RPT-1 to RPT-3), with the round-trip tests of TST-3 and TST-5. Every other requirement is planned, not implemented: the window (PRV table, SEL-4 buttons, the result screen), logging and settings (JOB-5, JOB-6), the command line, packaging. Two limits are recorded as risks: file times on FAT32 and exFAT are not measured (no such volume could be made without elevation), and ExifTool 13.68 writes some HEIF layouts only after a retry (RTM-D40). Decisions and their reasons live in `retime.hallucination.md`; phases and gates live in `retime.roadmap.md`; module layout lives in `retime.sourcecode.md`.
+Retime is a product in development. The repository holds a Cargo workspace (`crates/retime-core`, `retime-app`, `retime-cli`, `retime-fixtures`), the ExifTool fetch script, the check script, this pack, the spike reports under `docs/spikes/` and the spike prototypes under `spikes/` (reference only, not workspace members). The three spikes (write engines, Slint table, patterns and time) are finished and their results are folded into the requirements below. Implemented and tested: platform and scan rules (PLT-5 for scan and read, SCN-1 to SCN-9), detection (DET-1 to DET-9, DET-12 to DET-16; DET-11 as trace events), the selection and status rules of the plan (SEL-1 to SEL-6, PRV-2, PRV-4 and PRV-5 as core data, DET-13), reading (READ-1, SEL-5), the time zone rules (TZ-1, TZ-4 to TZ-6 in `time`) the test rules TST-1, TST-2 and TST-4 for read and scan, and, in the core library, writing and safety (WRT-1 to WRT-9, TZ-2, TZ-3, SAF-1 to SAF-9), the background apply job (JOB-1, JOB-2, JOB-4), the dry run (PRV-6) and the report model with CSV export (RPT-1 to RPT-3), with the round-trip tests of TST-3 and TST-5. Every other requirement is planned, not implemented: the window (PRV table, SEL-4 buttons, the result screen), logging and settings (JOB-5, JOB-6), packaging. The headless command line (CLI-1 to CLI-4) is implemented as `retime-cli.exe` with the commands `scan`, `plan`, `apply`, `undo`, `patterns` and `test-name`; its usage and JSON schema are in `retime.useguide.md` and its choices are RTM-D44. Two limits are recorded as risks: file times on FAT32 and exFAT are not measured (no such volume could be made without elevation), and ExifTool 13.68 writes some HEIF layouts only after a retry (RTM-D40). Decisions and their reasons live in `retime.hallucination.md`; phases and gates live in `retime.roadmap.md`; module layout lives in `retime.sourcecode.md`.
 
 ## Product intent
 
@@ -207,7 +207,7 @@ Reading uses `nom-exif` and `lofty` first and the ExifTool batch read as the fal
 - **CLI-1** `retime-cli` shares the core library with the window. Commands: `scan`, `plan`, `apply`, `undo`. Flags: `--recursive`, `--types`, `--tz`, `--dry-run`, `--yes`, `--csv <path>`, `--file-times`, `--backup`.
 - **CLI-2** `apply` without `--yes` asks on the console and defaults to No. With `--dry-run` nothing is written.
 - **CLI-3** Exit codes: 0 success, 1 some files failed, 2 invalid arguments or path, 3 ExifTool missing or wrong version, 4 cancelled.
-- **CLI-4** Output is plain English, one line per file in verbose mode, a counter summary at the end.
+- **CLI-4** Output is plain English, one line per file in verbose mode, a counter summary at the end. `--json` prints one machine-readable document per command instead (schema in `retime.useguide.md`).
 
 ### Packaging and licensing
 

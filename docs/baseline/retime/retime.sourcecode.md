@@ -4,12 +4,12 @@ pack: "retime"
 document: "sourcecode"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "8bfc116"
+code_ref: "55b2ce5"
 ---
 
 # Retime - architecture
 
-Implemented for Phase 0 to Phase 3 (workspace, detection, scan, read, plan, writers, journal, undo, report); planned for the rest. Choices were measured by the three spikes (`docs/spikes/`); the spike prototypes under `spikes/` stay as reference and are not workspace members (`exclude = ["spikes"]`).
+Implemented for Phase 0 to Phase 3 (workspace, detection, scan, read, plan, writers, journal, undo, report) and Phase 5 (command line); planned for the rest. Choices were measured by the three spikes (`docs/spikes/`); the spike prototypes under `spikes/` stay as reference and are not workspace members (`exclude = ["spikes"]`).
 
 ## Workspace
 
@@ -17,7 +17,7 @@ A Cargo workspace (resolver 2, edition 2021, toolchain 1.100.1 from `rust-toolch
 
 - `retime-core`: library, no UI, no console output. All behavior lives here.
 - `retime-app`: Slint GUI executable `retime.exe`. Phase 0 shell: a window with the version and `AboutSlint` (`ui/app.slint`, `src/main.rs`, `build.rs` with style Fluent). Generated Slint code is wrapped in a module that is exempt from the project lints.
-- `retime-cli`: headless executable `retime-cli.exe`, built with `clap`. Phase 0 shell: `--version` and `--help`. Calls the same core functions from Phase 5.
+- `retime-cli`: headless executable `retime-cli.exe` (the name `retime.exe` belongs to the window, PKG-1), built with `clap` derive. Calls the same core functions as the window; modules below, usage and JSON schema in `retime.useguide.md`.
 - `retime-fixtures`: dev crate and `gen-fixtures` binary. Builds tiny synthetic media in pure Rust (no external tool); core tests use it as a dev-dependency.
 
 Other top-level files and folders: `docs/` (this pack and the spike reports), `scripts/` (`fetch-exiftool.ps1`, `check.ps1`, `make-real-fixtures.ps1`; the packaging script comes in Phase 6), `vendor/` (git-ignored, fetched tools), `tests/fixtures/generated/` (git-ignored, written by the fixture crate; `scratch/<test>/` holds one clean folder per test), `dist/` (git-ignored, packaging output), `clippy.toml` (`unwrap` and `print` allowed in tests), `rustfmt.toml` (`max_width = 110`).
@@ -48,6 +48,20 @@ Public API as built. Errors are `retime_core::Error` (`thiserror`): `NotAFolder`
 - `job` (also): `Progress` carries `bytes_done`, `bytes_total`, `elapsed` and `eta()` for apply; `ApplyJob::start(plan, opts)` runs apply on a thread named `retime-apply`, `cancel()`, `poll() -> Batch { progress, files, finished }` (the newest progress value and every finished file since the last call, for a 50 ms timer), `wait() -> ApplyReport`.
 - `report`: `Report::from_plan`, `Report::from_run` (every plan row; `WouldWrite` for a dry run; unselected rows `Skipped`), `ReportRow` (the ten columns of RPT-2 plus `retries`), `Counters`, `updated_line()` (`Updated X of Y`), `parse_hint()`, `failures()`, `to_csv()` (UTF-8 BOM, CRLF, quoted cells), `write_csv()`, `CSV_HEADER`.
 - Private: `fsutil` (temporary names, `copy_for_edit`, `replace` keeping a read-only original read-only) and `winfs` (`ReplaceFileW`, `GetDiskFreeSpaceExW` on extended-length paths).
+
+## Modules of retime-cli
+
+Binary only (`anyhow`, no library target). Exit codes are `common::Code`; a run-ending error is classified by `common::code_of` (`UsageError`, `NotAFolder`, `UnknownZone`, `SystemZone`, `InvalidPattern` give 2; `ExifToolMissing`, `ExifToolVersion`, `ExifToolProcess` give 3; `Cancelled` gives 4; anything else gives 1).
+
+- `main`: parses with clap (usage errors exit 2 by clap itself), builds `common::Mode`, installs Ctrl+C, runs the command, prints the error (and a JSON error document with `--json`), returns the exit code.
+- `cli`: the clap definitions: `Cli` (global `--json`, `--quiet`, `--verbose`), `Command` (`Scan`, `Plan`, `Apply`, `Undo`, `Patterns`, `TestName`), `SourceArgs`, `PlanOpts` (`--file-times`/`--no-file-times`, `--select`, `--csv`), `SelectRule` (`default`, `all-detected`, `mismatched`), `JournalArgs`, `RecoverArgs`, help text with the exit code table and examples.
+- `common`: `Code`, `UsageError`, `code_of`, `Mode`, `source()` (folder with quotes removed, zone, `--types`, `--pattern`, all checked before any work), `require_exiftool()` (`locate` plus `check_version`), `make_plan()` (the shared `pipeline::plan_folder` call with progress and the cancel flag), `select()` (applies a `SelectRule`; `default` keeps the plan's own SEL preselection).
+- `scan_cmd`, `plan_cmd`, `apply_cmd`, `undo_cmd`, `info_cmd` (`patterns`, `test-name`): one `run` each. `apply_cmd::decide(yes, dry_run, interactive, answer)` is the rule of CLI-2 (`Go`, `Declined`, `Refuse`). `apply_cmd::run` calls `apply::apply_with` on the main thread with the shared cancel flag and a per-file callback for verbose output, then `Report::from_run`.
+- `recover`: `offer()` lists runs with unfinished files (`journal::list_runs`), then rolls them back (`journal::recover_with`) on `--recover` or a Yes, and deletes stale temporary files only after a Yes or `--yes`.
+- `prompt`: `confirm()` (only `y` or `yes` answers Yes), `ask()`, `interactive()` (stdin is a terminal, or the environment variable `RETIME_ASSUME_INTERACTIVE` is set; it exists for tests).
+- `render`: `emit` and `note` (stdout and stderr lines that ignore a closed pipe), `emit_json`, `SCHEMA_VERSION` (1), the row, counter and candidate builders for the JSON documents, the text summary and row table.
+- `progress`: `Line`, one updating stderr line (`\r`, at most every 100 ms, cut to 78 characters), enabled only when stderr is a terminal and not `--quiet`; `render()` is the text of a `Progress` value.
+- `console`: the only module with `unsafe` (`windows-sys` feature `Win32_System_Console`): `install_ctrl_c()` (Ctrl+C and Ctrl+Break set the shared cancel flag and are swallowed) and `enable_ansi()` (colour only on a terminal, without `NO_COLOR`, and not with `--json`).
 
 Planned modules, not yet present: `settings`, `logging` (Phase 4 and Phase 5).
 ## Data flow
@@ -89,10 +103,10 @@ Pinned exactly in the root `Cargo.toml` (`[workspace.dependencies]`; versions me
 | `thiserror` | `=2.0.21` | core error type |
 | `anyhow` | `=1.0.105` | binaries only |
 | `clap` | `=4.6.10` | CLI arguments (`derive`) |
-| `serde_json` | `=1.0.157` | ExifTool JSON output |
+| `serde_json` | `=1.0.157` | ExifTool JSON output; the JSON documents of the command line |
 | `tracing` | `=0.1.45` | trace events |
 | `serde` | `=1.0.230` | journal lines (`derive`) |
-| `windows-sys` | `=0.101.0` | `ReplaceFileW`, `GetDiskFreeSpaceExW` (features `Win32_Foundation`, `Win32_Storage_FileSystem`) |
+| `windows-sys` | `=0.101.0` | `ReplaceFileW`, `GetDiskFreeSpaceExW` (features `Win32_Foundation`, `Win32_Storage_FileSystem`; the command line adds `Win32_System_Console`) |
 
 Pinned with `cargo search` on 2026-12-15 and added to the manifest in the phase that first uses them: `rfd` `=0.18.0` (Phase 4 folder dialog), `tracing-subscriber` `=0.3.24` (log file of JOB-5, added with the binaries). `chrono` and `little_exif` are not used by Retime code (RTM-D20, RTM-D25). `filetime` only if `std::fs::FileTimes` proves insufficient.
 
@@ -104,7 +118,7 @@ Release profile: `opt-level=3`, `lto="thin"`, `codegen-units=1`, `panic="abort"`
 - `crates/retime-core/tests/detect_cases.rs`: the 121 detection cases and the detection rules; `scan.rs`, `read.rs`, `plan.rs`: scan, read chains and plan rules on generated files (they need `vendor/exiftool/exiftool.exe`); `matrix.rs`: write, read back, undo, read back for each of the 26 extensions; `apply.rs`: interrupted runs, cancel, the background job, file times on and off, failed, locked, missing and read-only files, dry run, backup, undo safety, names and long paths, zones, `Keys` shapes, report and CSV, the HEIF retry; `common/mod.rs`: fixtures per extension and helpers.
 - `tests/fixtures/real/`: `photo.heic` and `photo.avif` from real encoders, rebuilt by `scripts/make-real-fixtures.ps1` (RTM-D43).
 - `crates/retime-fixtures/tests/fixtures.rs`: generator checks (size limit, determinism, checksums).
-- `crates/retime-cli/tests/cli.rs`: `--version` and `--help`.
+- `crates/retime-cli/tests/cli.rs` (26 tests): the command line on generated fixtures against the core (`plan_json_gives_the_rows_the_core_gives`, `apply_yes_writes_what_the_core_reads_back_and_undo_restores`), the prompt and refusal, exit codes 1 to 4, recovery, Ctrl+Break, `--select`, `--types`, custom patterns, CSV, `patterns`, `test-name` and the exact JSON key sets. Unit tests (10) sit in `common`, `console`, `progress`, `prompt` and `apply_cmd`.
 
 ## Threading
 

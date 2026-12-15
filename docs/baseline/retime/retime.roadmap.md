@@ -4,12 +4,12 @@ pack: "retime"
 document: "roadmap"
 status: "draft"
 updated: "2026-12-15"
-code_ref: "8bfc116"
+code_ref: "55b2ce5"
 ---
 
 # Retime - roadmap
 
-Phase 0 to Phase 3 are implemented and meet their gates (evidence below), with two gate items recorded as open risks in Phase 3 (FAT32 and exFAT file times; HEIC on a camera file). Phase 4 to Phase 7 are not started. Requirement IDs refer to `retime.introduction.md`; reasons live in `retime.hallucination.md`; modules live in `retime.sourcecode.md`.
+Phase 0 to Phase 3 are implemented and meet their gates (evidence below), with two gate items recorded as open risks in Phase 3 (FAT32 and exFAT file times; HEIC on a camera file). Phase 5 is implemented and meets its gate (evidence below). Phase 4, Phase 6 and Phase 7 are not finished. Requirement IDs refer to `retime.introduction.md`; reasons live in `retime.hallucination.md`; modules live in `retime.sourcecode.md`.
 
 ## Phase table
 
@@ -20,7 +20,7 @@ Phase 0 to Phase 3 are implemented and meet their gates (evidence below), with t
 | Phase 2 | Metadata read and plan | Phase 1 | done |
 | Phase 3 | Writers, journal and undo | Phase 2 | done (FAT32 and exFAT file times open as a risk) |
 | Phase 4 | Slint GUI | Phase 3 | not started (a window with the version and the Slint attribution builds) |
-| Phase 5 | CLI | Phase 3 | not started (`--version` and `--help` work) |
+| Phase 5 | CLI | Phase 3 | done (six commands, exit codes 0 to 4, JSON documents; logging file of JOB-5 open) |
 | Phase 6 | Packaging | Phase 4, Phase 5 | not started |
 | Phase 7 | MSI installer (later) | Phase 6 | not started |
 ## Spikes
@@ -77,8 +77,17 @@ The prototypes under `spikes/` (`s1-engine`, `s2-slint-table`, `s3-patterns-time
 
 ## Phase 5: CLI
 
-- Scope: `retime-cli` with `scan`, `plan`, `apply`, `undo`, flags and exit codes of CLI-1 to CLI-4.
-- Gate: CLI integration tests on fixtures give the same results as the core tests; exit codes match CLI-3; `apply` without `--yes` defaults to No.
+- Scope: `retime-cli` with `scan`, `plan`, `apply`, `undo`, flags and exit codes of CLI-1 to CLI-4, plus `patterns` and `test-name`; machine-readable output (`--json`), `--csv`, recovery of an interrupted run at the start of `apply`, one progress line on a terminal, Ctrl+C as the cancel flag. The usage contract and the JSON schema are in `retime.useguide.md`.
+- Status: done. Built in `crates/retime-cli` (`cli`, `common`, `render`, `scan_cmd`, `plan_cmd`, `apply_cmd`, `undo_cmd`, `info_cmd`, `recover`, `prompt`, `progress`, `console`; module list in `retime.sourcecode.md`). Choices are recorded as RTM-D44. Not in this phase: the `tracing` log file of JOB-5 (the `tracing-subscriber` pin is taken by the window) and a Ctrl+C test on a real terminal window (the test sends Ctrl+Break to a child process group).
+- Gate: CLI integration tests on fixtures give the same results as the core tests; exit codes match CLI-3; `apply` without `--yes` defaults to No; the JSON output schema is documented in the pack and covered by a test; the `--help` text is reviewed.
+- Gate evidence: `cargo test --workspace --exclude retime-app` passed 209 tests, 0 failed (`retime-cli` unit 10 and integration 26; `retime-core` unit 47, `apply` 28, `matrix` 27, `detect_cases` 13, `plan` 22, `read` 16, `scan` 14; `retime-fixtures` 6); `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --all -- --check` clean.
+  - Same results as the core: `plan_json_gives_the_rows_the_core_gives` runs `plan -r --tz Asia/Bangkok --json` on 7 generated media files (JPEG with and without a date, MP4, MP3, FLAC, a Vietnamese name, a name with no date; `notes.txt` skipped) and compares every row with `plan_folder` and `Report::from_plan` (status label, selected, selectable, hidden, delta, pattern, name date, metadata date, engine) plus the counters (total 7, ok 6, no_match 1, selected 5; status counts Ready 5, Flagged 1, NoMatch 1). `scan_json_gives_the_detections_the_core_gives`, `select_rules_choose_the_rows` (default 5, all-detected 6, mismatched 6, then 1 after a write), `recursion_and_the_type_filter_follow_the_flags` and `a_custom_pattern_detects_a_name_the_built_ins_do_not` cover the flags.
+  - Write and undo: `apply_yes_writes_what_the_core_reads_back_and_undo_restores` writes 5 files (`Updated 5 of 5`), re-plans with the core (all 5 `Unchanged`), checks the modified time of the JPEG equals 1 736 089 643 (2025-01-05 22:07:23 in Asia/Bangkok), undoes (restored 5, failed 0) and finds the MP4 byte-identical; `dry_run_writes_nothing_and_no_journal` (`Would update 5 of 5`, all files byte-identical, journal folder empty); `no_file_times_leaves_the_times_and_keep_original_copies_the_file`; `csv_has_a_byte_order_mark_the_rpt_2_header_and_every_row` (header plus 7 rows, 5 `Written`).
+  - `apply` without `--yes` defaults to No: `apply_without_yes_defaults_to_no_at_the_prompt` answers an empty line, `n`, `no`, `maybe` and end of input at the prompt `Write 5 files? [y/N]`: each gives exit code 4, `Cancelled, nothing written.`, files byte-identical and no journal; `answering_yes_at_the_prompt_writes` (`y`, exit 0, `Updated 5 of 5`); `apply_without_yes_refuses_when_input_is_not_a_terminal` (exit 2, message names `--yes` and `--dry-run`, nothing written); unit tests of `decide` and `confirm`.
+  - Exit codes of CLI-3: 0 in every success test; 1 in `a_failed_file_gives_exit_code_1_and_stays_byte_identical` (a truncated MP4 fails with the other file written, `Updated 1 of 2`, damaged file byte-identical); 2 in `invalid_arguments_and_paths_exit_with_2` (16 cases: missing folder for three commands, unknown zone, type, pattern, select value, CSV folder, flag and command, missing argument, `--recover` with `--no-recover`, `--quiet` with `--verbose`, unknown and missing run); 3 in `a_missing_or_wrong_exiftool_exits_with_3` (the executable copied outside the checkout: `ExifTool not found`; a program answering something other than 13.68: `version mismatch`) and `scan_and_patterns_need_no_exiftool`; 4 at the prompt (above) and in `ctrl_break_ends_a_running_apply_cleanly_with_exit_code_4` (400 files, Ctrl+Break sent after the journal held 3 files: exit 4, written plus cancelled equals 400, cancelled files byte-identical, no temporary file left; the handler itself has a unit test).
+  - Recovery: `an_interrupted_run_is_offered_and_rolled_back_with_recover` strips the end records of a 5-file run: without a flag the note `interrupted run(s) left 5 file(s) unfinished` appears and nothing is rolled back, `--no-recover` prints no note, `--recover` prints `Rolled back 5 file(s)` and the MP4 is byte-identical.
+  - JSON schema: `the_json_documents_have_the_documented_keys` asserts the exact key sets of the `scan`, `plan`, `apply`, `undo` (restore and `--list`), `patterns` and `test-name` documents, of their counters and rows, against `retime.useguide.md`; `a_json_error_is_a_document_with_the_exit_code`; `patterns_lists_the_17_built_ins_with_their_results` and `test_name_shows_the_result_and_every_candidate` check values (`IMG20250105220012.jpg` gives `2025-01-05 22:00:12`, the epoch example gives `2025-01-06 05:07:23` in Asia/Bangkok).
+  - `--help` review: `--help` and `apply --help` were read in full; options are grouped under What to scan, Plan, Journal and recovery and Apply; `help_names_every_command_flag_and_exit_code` asserts the command list, the global flags, every apply flag, the select values and the five exit codes with their meaning.
 
 ## Phase 6: Packaging
 
@@ -105,4 +114,4 @@ See the Risks and Spikes sections of `retime.hallucination.md`.
 
 ## Next action
 
-Phase 4 and Phase 5 can start: the window and the command line call `pipeline::plan_folder`, `job::ApplyJob` (or `apply::apply_with`), `journal::recover_with` at start, `journal::undo_with` and `report::Report`, and install the `tracing` log file of JOB-5. Before a release, measure file times on a FAT32 and an exFAT volume.
+Phase 4 can proceed (the command line is done): the window calls `pipeline::plan_folder`, `job::ApplyJob` (or `apply::apply_with`), `journal::recover_with` at start, `journal::undo_with` and `report::Report`, and install the `tracing` log file of JOB-5. Before a release, measure file times on a FAT32 and an exFAT volume.
