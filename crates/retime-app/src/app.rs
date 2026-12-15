@@ -1232,9 +1232,6 @@ impl App {
                     Outcome::Written if run.dry_run => ("Would write".to_string(), 6, fields_text(o)),
                     Outcome::Written => {
                         let mut m = fields_text(o);
-                        if o.retries > 0 {
-                            m = format!("ExifTool retried {} times. {m}", o.retries);
-                        }
                         if !o.warnings.is_empty() {
                             m = format!("{} {m}", o.warnings.join(" "));
                         }
