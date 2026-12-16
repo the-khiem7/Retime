@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The format follows Keep a Changelog; versions follow Semantic Versioning.
 
+## [0.1.1] - 2026-12-16
+
+### Fixed
+
+- Window: clicking Rescan with a folder open no longer closes the window (a `RefCell` borrow held across the rescan match).
+
 ## [0.1.0] - 2026-12-16
 
 First release: a portable zip for Windows 10 and 11 (x86_64).

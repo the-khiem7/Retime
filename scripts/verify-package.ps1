@@ -262,3 +262,5 @@ Set-Location $root
 if (-not $Keep) { Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue }
 if ($failed -gt 0) { Write-Host "$failed check(s) FAILED" -ForegroundColor Red; exit 1 }
 Write-Host 'All package checks passed.'
+# Some checks expect a non-zero exit from a native command; do not let the last one leak out.
+exit 0

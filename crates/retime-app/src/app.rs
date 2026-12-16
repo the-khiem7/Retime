@@ -454,10 +454,11 @@ impl App {
             return;
         }
         let typed = self.ui().map(|u| u.get_folder_text().to_string());
-        match (self.folder.borrow().clone(), typed) {
-            (_, Some(t))
-                if !t.trim().is_empty() && Some(normalize_input_path(&t)) != *self.folder.borrow() =>
-            {
+        // Copy the folder out first: a borrow inside the match scrutinee lives until the end
+        // of the match, and `open_folder` below takes a mutable borrow of the same cell.
+        let current = self.folder.borrow().clone();
+        match (current.clone(), typed) {
+            (_, Some(t)) if !t.trim().is_empty() && Some(normalize_input_path(&t)) != current => {
                 self.open_text(&t);
             }
             (Some(f), _) => self.open_folder(f),
@@ -2014,7 +2015,8 @@ impl App {
         }
         let mode = self.auto.borrow().as_ref().map(|t| t.mode);
         if mode == Some(Mode::ApplyUndo) {
-            self.start_scan();
+            // Same path as the Rescan button, so the autotest covers the button handler.
+            self.rescan();
         }
     }
 }

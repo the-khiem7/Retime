@@ -114,10 +114,10 @@ Release profile: `opt-level=3`, `lto="thin"`, `codegen-units=1`, `panic="abort"`
 
 ## Packaging
 
-- scripts/package.ps1 [-SkipChecks] [-SkipVerify]: reads the version from [workspace.package], runs check.ps1, licenses.ps1 -Mode Check and (when missing) etch-exiftool.ps1, requires ExifTool 13.68, runs cargo build --release -p retime-app -p retime-cli, checks the PE subsystem (GUI 2, CLI 3), the icon group, the version resource and etime-cli --version, assembles dist/Retime-<version>-win-x64/ (executables, xiftool/, LICENSE, THIRD_PARTY_NOTICES.md, THIRD_PARTY_LICENSES.txt, README.txt), zips it (forward-slash entries, optimal compression), writes <zip>.sha256 and calls erify-package.ps1.
-- scripts/verify-package.ps1 [-Zip path] [-Keep]: unpacks into %TEMP%\retime-verify-<id>, removes ExifTool from PATH, runs the CLI flow and the two window hooks, prints the numbers, exits 1 on a failed check.
+- `scripts/package.ps1 [-SkipChecks] [-SkipVerify]`: reads the version from `[workspace.package]`, runs `check.ps1`, `licenses.ps1 -Mode Check` and (when missing) `fetch-exiftool.ps1`, requires ExifTool 13.68, runs `cargo build --release -p retime-app -p retime-cli`, checks the PE subsystem (GUI 2, CLI 3), the icon group, the version resource and `retime-cli --version`, assembles `dist/Retime-<version>-win-x64/` (executables, `exiftool/`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LICENSES.txt`, `README.txt`), zips it (forward-slash entries, optimal compression), writes `<zip>.sha256` and calls `verify-package.ps1`.
+- `scripts/verify-package.ps1 [-Zip path] [-Keep]`: unpacks into `%TEMP%\retime-verify-<id>`, removes ExifTool from PATH, runs the CLI flow and the two window hooks, prints the numbers, exits 1 on a failed check.
 - scripts/licenses.ps1 -Mode Check|Write|Texts|Report: license review and the generated crate table (RTM-D47).
-- Build dependency winresource =0.1.34 (workspace dependency, used by etime-app/build.rs only); the Windows SDK c.exe is needed to build the window.
+- Build dependency `winresource =0.1.34` (workspace dependency, used by `retime-app/build.rs` only); the Windows SDK `rc.exe` is needed to build the window.
 
 ## Tests
 
