@@ -51,7 +51,33 @@ if (-not (Test-Path (Join-Path $exiftoolDir 'exiftool.exe'))) {
 }
 $exifVer = (& (Join-Path $exiftoolDir 'exiftool.exe') -ver).Trim()
 if ($exifVer -ne '13.68') { throw "ExifTool $exifVer found, 13.68 is required" }
-Invoke-Step 'cargo build --release' { cargo build --release -p retime-app -p retime-cli }
+# Release binaries must not carry build-machine paths (panic locations, file!() of dependencies, build-script
+# output folders, the PDB path). Remap every local root to a neutral prefix and record only the PDB file name.
+$cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
+$rustupHome = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $env:USERPROFILE '.rustup' }
+$remap = [ordered]@{
+    # rustc applies the last matching remapping, so the more specific prefixes come last.
+    $root                                 = 'retime'
+    $rustupHome                           = 'rustup'
+    $cargoHome                            = 'cargo'
+    (Join-Path $cargoHome 'git\checkouts') = 'git'
+    (Join-Path $cargoHome 'registry\src') = 'crates'
+}
+$flags = @()
+foreach ($k in $remap.Keys) {
+    $full = [IO.Path]::GetFullPath($k).TrimEnd('\')
+    $flags += "--remap-path-prefix=$full=$($remap[$k])"
+}
+$flags += '-Clink-arg=/PDBALTPATH:%_PDB%'
+$savedFlags = $env:CARGO_ENCODED_RUSTFLAGS
+$env:CARGO_ENCODED_RUSTFLAGS = $flags -join [char]0x1f
+try {
+    Invoke-Step 'cargo build --release' { cargo build --release -p retime-app -p retime-cli }
+}
+finally {
+    if ($null -eq $savedFlags) { Remove-Item Env:CARGO_ENCODED_RUSTFLAGS -ErrorAction SilentlyContinue }
+    else { $env:CARGO_ENCODED_RUSTFLAGS = $savedFlags }
+}
 
 # --- checks of the executables ---------------------------------------------------------------------------
 Add-Type -TypeDefinition @'

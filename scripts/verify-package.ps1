@@ -59,6 +59,43 @@ Write-Host '== contents'
 foreach ($f in 'retime.exe', 'retime-cli.exe', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_LICENSES.txt', 'README.txt', 'exiftool\exiftool.exe', 'exiftool\exiftool_files\exiftool.pl') {
     Check (Test-Path (Join-Path $app $f)) "contains $f"
 }
+
+# --- no build-machine detail in any packaged file ---------------------------------------------------------
+# The terms come from the machine that runs this check, so the script itself names nobody.
+Write-Host '== build-machine details in the package'
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices; using System.Text;
+public static class RetimeShortPath {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    static extern uint GetShortPathName(string l, StringBuilder s, uint n);
+    public static string Get(string p) { var sb = new StringBuilder(1024); return GetShortPathName(p, sb, 1024) > 0 ? sb.ToString() : p; }
+}
+'@
+$userLeaf = Split-Path -Leaf $env:USERPROFILE
+$shortLeaf = Split-Path -Leaf ([RetimeShortPath]::Get($env:USERPROFILE))
+$rootParts = $root.TrimEnd('\').Split('\')
+$terms = [ordered]@{}
+foreach ($t in @($env:USERNAME, $userLeaf, $shortLeaf, $env:COMPUTERNAME, 'C:\Users\', $env:USERPROFILE, $root,
+        ($rootParts[0..([Math]::Min(1, $rootParts.Count - 1))] -join '\'))) {
+    if ($t -and $t.Length -ge 3 -and -not $terms.Contains($t)) { $terms[$t] = $true }
+}
+$alt = ($terms.Keys | ForEach-Object { [regex]::Escape($_) }) -join '|'
+$rx = [regex]::new($alt, 'IgnoreCase')
+$hitFiles = 0
+foreach ($file in Get-ChildItem $app -Recurse -File) {
+    $bytes = [IO.File]::ReadAllBytes($file.FullName)
+    $found = @()
+    foreach ($enc in [Text.Encoding]::ASCII, [Text.Encoding]::Unicode) {
+        foreach ($m in $rx.Matches($enc.GetString($bytes))) { $found += $m.Value }
+    }
+    if ($found.Count -gt 0) {
+        $hitFiles++
+        $rel = $file.FullName.Substring($app.Length + 1)
+        $kinds = ($found | ForEach-Object { if ($_ -ieq $env:USERNAME -or $_ -ieq $userLeaf -or $_ -ieq $shortLeaf) { 'user name' } elseif ($_ -ieq $env:COMPUTERNAME) { 'host name' } else { 'local path' } } | Sort-Object -Unique) -join ', '
+        Write-Host "   $rel : $($found.Count) hit(s) ($kinds)" -ForegroundColor Red
+    }
+}
+Check ($hitFiles -eq 0) "no file holds the build user name, host name or a local path ($($terms.Count) terms, ASCII and UTF-16)"
 Check (-not (Test-Path (Join-Path $app 'vendor'))) 'no vendor folder inside the package'
 
 $cli = Join-Path $app 'retime-cli.exe'

@@ -2,6 +2,16 @@
 
 All notable changes are listed here. The format follows Keep a Changelog; versions follow Semantic Versioning.
 
+## [0.1.2] - 2026-12-17
+
+### Fixed
+
+- Release binaries no longer contain local build paths: `scripts/package.ps1` remaps the repository, Cargo and Rustup folders to neutral prefixes and records only the PDB file name, so panic locations and debug data name no build-machine folder or user.
+
+### Added
+
+- `scripts/verify-package.ps1` scans every packaged file, as ASCII and UTF-16, for the build user name, its short form, the host name and local paths, and fails when one is found.
+
 ## [0.1.1] - 2026-12-16
 
 ### Fixed
