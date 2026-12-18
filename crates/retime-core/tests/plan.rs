@@ -39,6 +39,7 @@ fn file(name: &str, hidden: bool, created: i64, modified: i64) -> ScannedFile {
         name: name.to_string(),
         stem,
         ext: name.rsplit('.').next().unwrap_or("").to_ascii_lowercase(),
+        named_ext: None,
         capability: cap,
         hidden,
         size: 1,

@@ -2,7 +2,7 @@
 
 use crate::error::{Error, Result};
 use crate::job::{JobControl, Stage};
-use crate::kinds::{capability_of, extension_of, stem_of, Capability, Kind};
+use crate::kinds::{capability_of, content_mismatch, extension_of, stem_of, Capability, Kind};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 use walkdir::os::windows::MetadataExt;
@@ -62,8 +62,12 @@ pub struct ScannedFile {
     pub name: String,
     /// Name without the last extension (SCN-9).
     pub stem: String,
-    /// Lowercase extension without a dot.
+    /// Lowercase extension without a dot. When the content is another format than the name says,
+    /// this is the extension of the content (`jpg` for a JPEG named `.HEIC`), so every engine and
+    /// reader treats the file as what it is.
     pub ext: String,
+    /// The extension of the name, lowercase, when it does not match the content (`heic` above).
+    pub named_ext: Option<String>,
     pub capability: &'static Capability,
     /// HIDDEN or SYSTEM attribute, a name starting with a dot, or a hidden folder above it (SCN-7).
     pub hidden: bool,
@@ -204,9 +208,17 @@ pub fn scan(root: &Path, opts: &ScanOptions, ctl: &JobControl) -> Result<ScanRes
         if !entry.file_type().is_file() {
             continue;
         }
-        let Some(cap) = capability_of(&name) else {
+        let Some(named_cap) = capability_of(&name) else {
             result.skipped_unsupported += 1;
             continue;
+        };
+        // Choose the writer from the content, not the name: a JPEG named `.HEIC` is a JPEG.
+        let named = extension_of(&name).unwrap_or_default().to_ascii_lowercase();
+        let (cap, ext, named_ext) = match content_mismatch(entry.path(), &named)
+            .and_then(|c| crate::kinds::lookup(c).map(|cap| (cap, c)))
+        {
+            Some((cap, c)) => (cap, c.to_string(), Some(named)),
+            None => (named_cap, named, None),
         };
         if !opts.accepts(cap) {
             continue;
@@ -236,7 +248,8 @@ pub fn scan(root: &Path, opts: &ScanOptions, ctl: &JobControl) -> Result<ScanRes
         result.files.push(ScannedFile {
             path: entry.path().to_path_buf(),
             stem: stem_of(&name).to_string(),
-            ext: extension_of(&name).unwrap_or_default().to_ascii_lowercase(),
+            ext,
+            named_ext,
             name,
             capability: cap,
             hidden,

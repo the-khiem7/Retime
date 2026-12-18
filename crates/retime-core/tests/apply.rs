@@ -361,6 +361,49 @@ fn a_job_cancelled_at_once_writes_nothing() {
 // File times on and off
 
 #[test]
+fn a_jpeg_named_heic_is_written_as_a_jpeg_and_undone() {
+    let (dir, journal) = scratch_pair("jpeg-named-heic");
+    let zone = bangkok();
+    // A phone export that keeps the .HEIC name on a JPEG file.
+    let p = retime_fixtures::write(&dir, "IMG_20250105_220723.HEIC", &fixture_bytes("jpg")).expect("fixture");
+    let plan = plan_all(&dir, &zone);
+    let row = plan.rows.iter().find(|r| r.file.path == p).expect("row");
+    assert_eq!(row.file.ext, "jpg", "the content decides the format");
+    assert_eq!(row.file.named_ext.as_deref(), Some("heic"));
+    assert_eq!(row.engine, Engine::ExifTool);
+    assert!(
+        row.warnings.iter().any(|w| w.contains("is a JPG named .heic")),
+        "warning shown: {:?}",
+        row.warnings
+    );
+    let report = apply(&plan, &apply_opts(&journal, &zone), &JobControl::new()).expect("apply");
+    assert_eq!(report.written(), 1, "{:?}", report.outcomes);
+    assert!(p.exists(), "the file keeps its name");
+    assert_eq!(&bytes(&p)[..3], &[0xFF, 0xD8, 0xFF], "still a JPEG");
+    assert_eq!(read_instant(&p, &zone), Some(bangkok_unix(23)));
+    assert_eq!(
+        et_tags(&p, &["EXIF:DateTimeOriginal"])[0].1.as_deref(),
+        Some("2025:01:05 22:07:23")
+    );
+    assert!(
+        leftovers(&dir).is_empty(),
+        "no helper copy left: {:?}",
+        leftovers(&dir)
+    );
+    let undo = undo_with(&undo_opts(&journal), &report.run_id, &JobControl::new()).expect("undo");
+    assert_eq!((undo.restored, undo.failed.len()), (1, 0));
+    assert_eq!(
+        et_tags(&p, &["EXIF:DateTimeOriginal"])[0].1.as_deref(),
+        Some("2020:02:03 04:05:06")
+    );
+    assert!(
+        leftovers(&dir).is_empty(),
+        "no helper copy left after undo: {:?}",
+        leftovers(&dir)
+    );
+}
+
+#[test]
 fn file_times_off_leaves_all_three_times_as_they_were() {
     let (dir, journal) = scratch_pair("times-off");
     let zone = bangkok();

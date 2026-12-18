@@ -386,7 +386,43 @@ pub fn read_tags(
 /// Writes `edits` into a new copy `dst` of `src` (the original is never opened for writing).
 /// Success needs exit status 0, the `1 image files created` line and no error text; a command that
 /// only copied the file because nothing changed is a failure (SAF-3). Returns the warnings.
+///
+/// ExifTool takes the file type from the extension and refuses a file whose content is another
+/// format (a JPEG named `.HEIC`). For such a file the write goes through a copy that carries the
+/// extension of the content, and the result is moved to `dst`; the original keeps its name.
 pub fn write_copy(session: &mut Session, src: &Path, dst: &Path, edits: &[Edit]) -> Result<Vec<String>> {
+    let named = src.extension().and_then(|e| e.to_str()).unwrap_or_default();
+    let Some(content) = crate::kinds::content_mismatch(src, named) else {
+        return write_copy_direct(session, src, dst, edits);
+    };
+    let alias = |tag: &str| {
+        let stem = dst
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        dst.with_file_name(format!("{stem}-{tag}.{content}"))
+    };
+    let (src_alias, dst_alias) = (alias("in"), alias("out"));
+    crate::fsutil::remove_quietly(&src_alias);
+    crate::fsutil::remove_quietly(&dst_alias);
+    let result = (|| {
+        std::fs::copy(src, &src_alias).map_err(|e| Error::io(&src_alias, e))?;
+        let warnings = write_copy_direct(session, &src_alias, &dst_alias, edits).map_err(|e| match e {
+            Error::WriteFailed { reason, .. } => Error::WriteFailed {
+                path: src.to_path_buf(),
+                reason,
+            },
+            other => other,
+        })?;
+        std::fs::rename(&dst_alias, dst).map_err(|e| Error::io(dst, e))?;
+        Ok(warnings)
+    })();
+    crate::fsutil::remove_quietly(&src_alias);
+    crate::fsutil::remove_quietly(&dst_alias);
+    result
+}
+
+fn write_copy_direct(session: &mut Session, src: &Path, dst: &Path, edits: &[Edit]) -> Result<Vec<String>> {
     let fail = |reason: String| Error::WriteFailed {
         path: src.to_path_buf(),
         reason,

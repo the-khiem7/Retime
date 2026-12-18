@@ -50,7 +50,7 @@ All identifiers below are requirement IDs of this product. Each has the form ARE
 
 - **SCN-1** Choose a folder with a picker or drag and drop. A pasted path with surrounding quotes is accepted with the quotes removed. An invalid path shows an inline error.
 - **SCN-2** Recurse into sub-folders is a checkbox, default on.
-- **SCN-3** Scanning lists files only and compares the extension case-insensitively against the supported extension table (SCN-5).
+- **SCN-3** Scanning lists files only and compares the extension case-insensitively against the supported extension table (SCN-5). The first bytes of each listed file then decide its format: when they name another format than the extension (a JPEG named `.HEIC`), the file is treated and written as the format of its content, keeps its name, and its row carries a warning (RTM-D48).
 - **SCN-4** The type filter selects by kind (Image, Video, Audio) and by single extension. Files whose extension is not in the table are not listed.
 - **SCN-5** Supported extensions: images `jpg`, `jpeg`, `png`, `heic`, `heif`, `avif`, `gif`, `bmp`, `tiff`, `tif`, `webp`; video `mp4`, `m4v`, `mov`, `avi`, `mkv`, `webm`, `3gp`, `mpg`, `mpeg`; audio `wav`, `mp3`, `aac`, `flac`, `ogg`, `m4a`. Extensions `xmp`, `json`, `txt` and every other extension are skipped on purpose.
 - **SCN-6** Errors during enumeration (access denied, path too long, vanished file) are never swallowed. They are counted, shown in the result of the scan and written to the report.

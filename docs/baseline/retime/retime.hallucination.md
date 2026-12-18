@@ -60,6 +60,7 @@ code_ref: "611a603"
 | RTM-D45 | Retry of a file step held by another program | closed | RTM-D40, RTM-D41 |
 | RTM-D46 | Window layout, data folder and test hook | closed | RTM-D28, RTM-D44 |
 | RTM-D47 | Packaging: resource crate, license review rule, zip contents and verification | closed | RTM-D5, RTM-D6, RTM-D7, RTM-D33 |
+| RTM-D48 | Writer chosen from the file content, not the extension | closed | RTM-D4, RTM-D25, RTM-D41 |
 ## Closed decisions
 
 Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2026-12. Decisions RTM-D20 to RTM-D33 were closed on 2026-12-15 from the spike reports and each cites its report.
@@ -328,6 +329,12 @@ Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2
 - Why: `winresource` drives the Windows SDK `rc.exe` that a Rust MSVC build already needs, with one call for icon and strings; `embed-resource` would need a hand-written `.rc` file for the same result. Normal dependencies are what is linked into the two executables; build-only crates are not distributed. Slint is offered as `GPL-3.0-only OR` royalty-free `OR` commercial, so a plain "any GPL means copyleft" rule would flag 12 crates that are used under the royalty-free option (RTM-D7). Generating the table removes the drift of the hand-written list of the first notices file. A console process started from a window-subsystem program would flash a console unless it is started hidden, which is why the run samples console windows and not only the header flag. [agent]
 - Rejected: `embed-resource` - needs a separate `.rc` file for the same output. [agent]
 - Not covered: the verification runs on the build machine; a second clean machine is item 3 of the release checklist in the roadmap.
+### RTM-D48: Writer chosen from the file content, not the extension
+
+- Decision: the scan reads the first 64 bytes of every supported file and recognises JPEG, PNG, GIF, TIFF, BMP, WebP, WAV, AVI, FLAC, Ogg, Matroska and the ISO-BMFF brands (HEIC, AVIF, MP4, MOV, M4A). When the content belongs to another format family than the extension (`jpg`/`jpeg`, `tif`/`tiff`, `heic`/`heif`, `mp4`/`m4v`/`mov`/`3gp`, `mkv`/`webm` and `mpg`/`mpeg` count as one family), the row takes the capability of the content and keeps the name's extension as `named_ext`, and the row shows the warning "the file is a JPG named .heic; it is written as a JPG". MP3, AAC and MPEG are not guessed from their frame headers, so such files keep the extension's writer. ExifTool takes the type from the extension, so a mismatched file is written and undone through a copy that carries the content's extension; the result replaces the original, which keeps its name. Decided 2026-12-18, 0.1.3.
+- Why: a phone export can keep the `.HEIC` name on a JPEG. Routed by the extension, ExifTool refused it ("Not a valid HEIC (looks more like a JPEG)") and the row failed, safely but without a date. Renaming the file would change what the user sees, so only the helper copy gets the content's extension. Frame-header guesses for MP3 and AAC are short enough to misread other data, and a wrong guess would pick a writer that damages the file. [agent]
+- Rejected: renaming the file to its true extension - changes the name the user chose; refusing the file with a clearer message - leaves the date unfixed. [agent]
+
 ## Open questions
 
 None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
@@ -380,7 +387,7 @@ None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
   - The command line has no log file yet (JOB-5): it prints notes and failures on stderr, and the core `tracing` events (DET-11) are not collected by the binary. The progress line, the colour and the Ctrl+C handler are tested as text, flag and signal behaviour, not on an interactive console window.
   - `scripts/check.ps1` needs `-ExecutionPolicy Bypass` where the machine policy blocks scripts, and the ExifTool tests need `vendor/exiftool/exiftool.exe`, which the script fetches.
 
-- A file whose extension does not match its content (seen on a phone export: a JPEG named `.HEIC`) is routed by extension to the HEIC path; ExifTool refuses it and the row ends Failed with the original byte-identical. Proposed fix, not built: read the first bytes (JPEG `FF D8`, ISO-BMFF `ftyp` brand, PNG, RIFF) and pick the writer from the content, showing the mismatch as a row warning. Found in the 0.1.2 release check of item 5.
+- A file whose extension does not match its content (a JPEG named `.HEIC`) was routed by the extension and failed. Resolved in 0.1.3 by RTM-D48.
 
 - At a large display scale the window opens larger than the screen (at 1.75 on 1920x1080 the first window is 2433x1304 pixels), and the Delta column cuts long values (`+1798d 1...`). Proposed fix, not built: limit the start size to the monitor work area and give the Delta column a minimum width or a shorter format. Found in the 0.1.2 release check of item 6.
 

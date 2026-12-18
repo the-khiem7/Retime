@@ -422,6 +422,13 @@ pub fn plan_row(
     if let Some(e) = &row.read_error {
         warnings.push(format!("metadata date unknown: {e}"));
     }
+    if let Some(named) = &file.named_ext {
+        warnings.push(format!(
+            "the file is a {} named .{named}; it is written as a {}",
+            file.ext.to_ascii_uppercase(),
+            file.ext.to_ascii_uppercase()
+        ));
+    }
     let Some(parsed) = row.detection.date() else {
         let reason = row.detection.reason().unwrap_or(FailReason::NoPattern);
         row.status = RowStatus::NoMatch(reason);
