@@ -7,6 +7,8 @@ All notable changes are listed here. The format follows Keep a Changelog; versio
 ### Fixed
 
 - A file whose content is another format than its extension says, such as a JPEG named `.HEIC` from a phone export, is now written as the format of its content instead of failing. The file keeps its name and its row shows a warning.
+- At a large display scale the first window no longer opens larger than the screen: it is shrunk to fit and centred.
+- The Delta column is wider and shows long gaps as days only (`+1798d`), so the value is no longer cut.
 
 ## [0.1.2] - 2026-12-17
 

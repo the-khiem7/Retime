@@ -257,8 +257,11 @@ export component MainWindow inherits Window {
     icon: @image-url("../assets/icon.png");
     preferred-width: 1380px;
     preferred-height: 720px;
-    min-width: 1300px;
-    min-height: 600px;
+    // Lowered at start on a screen smaller than the layout (startsize.rs).
+    in property <length> min-w: 1300px;
+    in property <length> min-h: 600px;
+    min-width: root.min-w;
+    min-height: root.min-h;
     background: Palette.background;
 
     // Which screen and which dialog are showing.

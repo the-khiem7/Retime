@@ -9,6 +9,7 @@ mod jobs;
 mod logging;
 mod model;
 mod settings;
+mod startsize;
 mod table;
 
 use anyhow::Result;
@@ -75,8 +76,75 @@ fn main() -> Result<()> {
         folder_argument(),
         autotest::AutoTest::from_env(),
     );
-    window.run()?;
+    window.show()?;
+    if !autotest::hook_is_set() {
+        // The native window appears a moment after the event loop starts; try until it is there.
+        let weak = window.as_weak();
+        let tries = std::rc::Rc::new(std::cell::Cell::new(0u32));
+        let timer = std::rc::Rc::new(slint::Timer::default());
+        let t = std::rc::Rc::clone(&timer);
+        timer.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(50),
+            move || {
+                tries.set(tries.get() + 1);
+                let done = weak.upgrade().is_none_or(|w| fit_to_screen(&w));
+                if done || tries.get() >= 40 {
+                    t.stop();
+                }
+            },
+        );
+        // The callback holds the timer, so it lives until it stops itself.
+        drop(timer);
+    }
+    slint::run_event_loop()?;
+    window.hide()?;
     drop(app);
     tracing::info!("retime closed");
     Ok(())
+}
+
+/// Shrinks and centres the first window when the screen it opens on is smaller than the layout.
+fn fit_to_screen(window: &ui::MainWindow) -> bool {
+    use slint::winit_030::WinitWindowAccessor;
+    // The factor the window draws with (it follows SLINT_SCALE_FACTOR when that is set), not the
+    // monitor's own one, so the fit matches the layout's real size in pixels.
+    let scale = f64::from(window.window().scale_factor());
+    let Some((screen, origin)) = window
+        .window()
+        .with_winit_window(|w| {
+            let m = w.current_monitor().or_else(|| w.primary_monitor())?;
+            let s = m.size().to_logical::<f64>(scale);
+            #[allow(clippy::cast_possible_truncation)]
+            Some(((s.width as f32, s.height as f32), m.position()))
+        })
+        .flatten()
+    else {
+        // No native window yet: try again on the next tick.
+        return false;
+    };
+    let f = startsize::fit((1380.0, 720.0), (1300.0, 600.0), screen);
+    if f.shrunk {
+        window.set_min_w(f.min_width);
+        window.set_min_h(f.min_height);
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(f.width, f.height));
+    }
+    // Centre the window always: the default cascade position can push even a window that fits
+    // past the bottom of the screen.
+    #[allow(clippy::cast_possible_truncation)]
+    let x = origin.x + (((screen.0 - f.width) / 2.0) as f64 * scale) as i32;
+    #[allow(clippy::cast_possible_truncation)]
+    let y = origin.y
+        + ((((screen.1 - f.height) / 2.0 - startsize::VERTICAL_MARGIN / 4.0).max(0.0)) as f64 * scale) as i32;
+    window.window().set_position(slint::PhysicalPosition::new(x, y));
+    tracing::info!(
+        "screen {:.0}x{:.0} logical at scale {scale:.2}: window fitted to {:.0}x{:.0}",
+        screen.0,
+        screen.1,
+        f.width,
+        f.height
+    );
+    true
 }

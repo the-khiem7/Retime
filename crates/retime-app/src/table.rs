@@ -124,7 +124,10 @@ pub fn format_delta(seconds: i64) -> String {
     let sign = if seconds < 0 { '-' } else { '+' };
     let s = seconds.unsigned_abs();
     let (d, h, m, sec) = (s / 86_400, s % 86_400 / 3600, s % 3600 / 60, s % 60);
-    let body = if d > 0 {
+    let body = if d >= 100 {
+        // Hours add nothing to a gap of months or years and would not fit the column.
+        format!("{d}d")
+    } else if d > 0 {
         format!("{d}d {h}h")
     } else if h > 0 {
         format!("{h}h {m:02}m")
@@ -583,6 +586,17 @@ mod tests {
         assert_eq!(format_delta(-125), "-2m 05s");
         assert_eq!(format_delta(3 * 3600 + 5 * 60), "+3h 05m");
         assert_eq!(format_delta(-(2 * 86_400 + 5 * 3600)), "-2d 5h");
+        assert_eq!(format_delta(99 * 86_400 + 23 * 3600), "+99d 23h");
+        assert_eq!(format_delta(1798 * 86_400 + 10 * 3600), "+1798d");
+        assert_eq!(format_delta(-(36_500 * 86_400)), "-36500d");
+        // The longest text of a realistic gap fits the Delta column (Cols.delta, 96 px):
+        // 10 characters of 13 px Consolas take about 72 px plus the cell padding.
+        let longest = ["+99d 23h", "-99h 59m", "+1798d", "-36500d", "-59m 59s"]
+            .iter()
+            .map(|s| s.chars().count())
+            .max()
+            .unwrap_or(0);
+        assert!(longest <= 10, "{longest} characters");
     }
 
     #[test]

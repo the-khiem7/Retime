@@ -61,6 +61,7 @@ code_ref: "611a603"
 | RTM-D46 | Window layout, data folder and test hook | closed | RTM-D28, RTM-D44 |
 | RTM-D47 | Packaging: resource crate, license review rule, zip contents and verification | closed | RTM-D5, RTM-D6, RTM-D7, RTM-D33 |
 | RTM-D48 | Writer chosen from the file content, not the extension | closed | RTM-D4, RTM-D25, RTM-D41 |
+| RTM-D49 | First window fitted to the screen; Delta column 96 px with day-only text from 100 days | closed | RTM-D28, RTM-D46 |
 ## Closed decisions
 
 Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2026-12. Decisions RTM-D20 to RTM-D33 were closed on 2026-12-15 from the spike reports and each cites its report.
@@ -335,6 +336,12 @@ Decisions RTM-D1 to RTM-D19 were taken by the project owner (tag `[user]`), in 2
 - Why: a phone export can keep the `.HEIC` name on a JPEG. Routed by the extension, ExifTool refused it ("Not a valid HEIC (looks more like a JPEG)") and the row failed, safely but without a date. Renaming the file would change what the user sees, so only the helper copy gets the content's extension. Frame-header guesses for MP3 and AAC are short enough to misread other data, and a wrong guess would pick a writer that damages the file. [agent]
 - Rejected: renaming the file to its true extension - changes the name the user chose; refusing the file with a clearer message - leaves the date unfixed. [agent]
 
+### RTM-D49: First window fitted to the screen; Delta column 96 px with day-only text from 100 days
+
+- Decision: (1) After the window appears, `retime-app` reads the size of its monitor in the window's own scale factor (which follows `SLINT_SCALE_FACTOR`) and, when the preferred 1380x720 logical pixels do not fit with 24 px left and right and 80 px for the taskbar and frame, shrinks the window and its minimum size to fit (never below 320x240) and centres it; the window is centred on every start. The fit is retried every 50 ms for up to 2 s because the native window appears a moment after the event loop starts. Measured on 1920x1080: at 1.75 the window is 1896x986 pixels (fitted to 1073x537 logical), at 1.5 1902x1004 (1256x640), at 1.25 and 1.0 the preferred size. (2) The Delta column is 96 px wide and a gap of 100 days or more shows days only (`+1798d`); shorter gaps keep two units (`+99d 23h`, `-2m 05s`). Decided 2026-12-18, 0.1.3.
+- Why: at 175 percent on a 1920x1080 screen the first window was 2433x1304 pixels, larger than the screen, and the Delta column cut `+1798d 10h` to `+1798d 1...`. Hours add nothing to a gap of months. The monitor's own factor differs from the drawing factor when `SLINT_SCALE_FACTOR` is set, which first made the fit a no-op. [agent]
+- Rejected: a fixed smaller minimum size for every screen - narrows the table on screens that have room; a monitor work-area query through Win32 - the fixed margins give the same result without one more dependency. [agent]
+
 ## Open questions
 
 None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
@@ -389,7 +396,7 @@ None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
 
 - A file whose extension does not match its content (a JPEG named `.HEIC`) was routed by the extension and failed. Resolved in 0.1.3 by RTM-D48.
 
-- At a large display scale the window opens larger than the screen (at 1.75 on 1920x1080 the first window is 2433x1304 pixels), and the Delta column cuts long values (`+1798d 1...`). Proposed fix, not built: limit the start size to the monitor work area and give the Delta column a minimum width or a shorter format. Found in the 0.1.2 release check of item 6.
+- At a large display scale the window opened larger than the screen and the Delta column cut long values. Resolved in 0.1.3 by RTM-D49.
 
 ## Spikes
 
