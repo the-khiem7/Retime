@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The format follows Keep a Changelog; versions follow Semantic Versioning.
 
+## [0.1.3] - 2026-12-18
+
+### Fixed
+
+- A file whose content is another format than its extension says, such as a JPEG named `.HEIC` from a phone export, is now written as the format of its content instead of failing. The file keeps its name and its row shows a warning.
+
 ## [0.1.2] - 2026-12-17
 
 ### Fixed
