@@ -382,6 +382,8 @@ None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
 
 - A file whose extension does not match its content (seen on a phone export: a JPEG named `.HEIC`) is routed by extension to the HEIC path; ExifTool refuses it and the row ends Failed with the original byte-identical. Proposed fix, not built: read the first bytes (JPEG `FF D8`, ISO-BMFF `ftyp` brand, PNG, RIFF) and pick the writer from the content, showing the mismatch as a row warning. Found in the 0.1.2 release check of item 5.
 
+- At a large display scale the window opens larger than the screen (at 1.75 on 1920x1080 the first window is 2433x1304 pixels), and the Delta column cuts long values (`+1798d 1...`). Proposed fix, not built: limit the start size to the monitor work area and give the Delta column a minimum width or a shorter format. Found in the 0.1.2 release check of item 6.
+
 ## Spikes
 
 All three spikes are finished; their reports are the evidence for RTM-D20 to RTM-D33. The prototypes under `spikes/` stay as reference and are not workspace members.
