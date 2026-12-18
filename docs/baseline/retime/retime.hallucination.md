@@ -380,6 +380,8 @@ None. RTM-Q1 to RTM-Q9 are closed by RTM-D20 to RTM-D28.
   - The command line has no log file yet (JOB-5): it prints notes and failures on stderr, and the core `tracing` events (DET-11) are not collected by the binary. The progress line, the colour and the Ctrl+C handler are tested as text, flag and signal behaviour, not on an interactive console window.
   - `scripts/check.ps1` needs `-ExecutionPolicy Bypass` where the machine policy blocks scripts, and the ExifTool tests need `vendor/exiftool/exiftool.exe`, which the script fetches.
 
+- A file whose extension does not match its content (seen on a phone export: a JPEG named `.HEIC`) is routed by extension to the HEIC path; ExifTool refuses it and the row ends Failed with the original byte-identical. Proposed fix, not built: read the first bytes (JPEG `FF D8`, ISO-BMFF `ftyp` brand, PNG, RIFF) and pick the writer from the content, showing the mismatch as a row warning. Found in the 0.1.2 release check of item 5.
+
 ## Spikes
 
 All three spikes are finished; their reports are the evidence for RTM-D20 to RTM-D33. The prototypes under `spikes/` stay as reference and are not workspace members.
